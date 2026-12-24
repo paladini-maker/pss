@@ -140,3 +140,30 @@ a { color: #70d5f4; }
   .button { font-size: 15px; }
   .stat { width: 30%; }
 }
+
+/* External source cards: simple blocks and anchors for PS3 browser navigation. */
+.source-card {
+  background: #1d2d41;
+  border: 1px solid #405a75;
+  padding: 14px;
+  margin: 12px 0;
+}
+.source-title { color: #fff; font-size: 20px; font-weight: bold; }
+.source-meta { color: #b9c8d8; font-size: 14px; margin: 4px 0 11px; }
+.source-actions { margin: 8px 0; }
+.source-link {
+  display: inline-block;
+  padding: 12px 15px;
+  margin: 4px 6px 4px 0;
+  background: #087ba9;
+  border: 1px solid #49bfe4;
+  color: #fff;
+  font-size: 15px;
+  font-weight: bold;
+  text-decoration: none;
+}
+.source-link.secondary-link {
+  background: #34465d;
+  border-color: #8094aa;
+}
+.source-link:focus { outline: 3px solid #f3c65b; }
