@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="PSS PS3: catálogo de metadatos del Vault de Vimm y descargas directas de homebrew autorizadas.">
+<meta name="description" content="PSS PS3: Vimm metadata, Minerva Redump catalogue and PS3 homebrew downloads.">
 <title>PSS PS3 - Vault Browser</title>
 <link rel="stylesheet" type="text/css" href="ps3.css">
 <script type="text/javascript" src="ps3.js"></script>
@@ -12,7 +12,7 @@
 <div id="page">
   <div class="top">
     <div class="brand">PSS <span>PS3</span></div>
-    <div class="tagline">PLAYSTATION 3 CATALOG &amp; HOMEbrew DOWNLOADS</div>
+    <div class="tagline">PLAYSTATION 3 CATALOG &amp; HOMEBREW DOWNLOADS</div>
   </div>
 
   <div id="sourceNotice" class="notice">
@@ -20,14 +20,14 @@
   </div>
 
   <div class="stats">
-    <div class="stat"><strong id="totalTitles">--</strong><span>TÍTULOS</span></div>
+    <div class="stat"><strong id="totalTitles">--</strong><span>TÍTULOS VIMM</span></div>
     <div class="stat"><strong id="lastUpdated">--</strong><span>CATÁLOGO ACTUALIZADO</span></div>
     <div class="stat"><strong>PS3</strong><span>PLATAFORMA</span></div>
   </div>
 
   <div class="panel">
     <h1>Vimm's Lair · PS3 Vault</h1>
-    <p class="muted">Buscador local del catálogo. Los datos se descargan junto con esta página; no hace falta conectar con Vimm para buscar.</p>
+    <p class="muted">Buscador local de metadatos. Los datos se descargan junto con esta página; no hace falta conectar con Vimm para buscar.</p>
     <form id="searchForm" action="#" method="get">
       <label for="searchBox">Buscar título, región, idioma o ID</label>
       <input type="text" id="searchBox" name="q" maxlength="100" autocomplete="off">
@@ -62,12 +62,50 @@
       <span id="pageStatus">Página 0 / 0</span>
       <input type="button" id="nextPage" class="button secondary" value="SIGUIENTE &gt;">
     </div>
-    <p class="small">Catálogo de metadatos, no de archivos. Los juegos de Vimm son medios de disco empaquetados; no son paquetes PKG instalables por PKGi.</p>
+    <p class="small">Vimm proporciona metadatos de discos. Su Vault informa que las descargas están temporalmente fuera de servicio. Este catálogo no enlaza archivos de juegos.</p>
     <p class="sourceLink"><a href="https://vimm.net/vault/PS3">Abrir el PS3 Vault original de Vimm</a></p>
   </div>
 
   <div class="panel">
-    <h2>Descargas directas · Homebrew</h2>
+    <h2>MiNERVA Archive · PS3 Redump</h2>
+    <p class="muted">Fuente alternativa de preservación con una colección Redump de PlayStation 3 y distribución BitTorrent. El DAT publicado identifica 4.477 entradas en su versión del 27/02/2026.</p>
+    <div class="source-card">
+      <div class="source-title">Sony - PlayStation 3</div>
+      <div class="source-meta">Redump · 4.477 entradas en el DAT · Torrents</div>
+      <div class="source-actions">
+        <a class="source-link" href="https://minerva-archive.org/browse/Redump/Sony%20-%20PlayStation%203/">ABRIR CATÁLOGO PS3</a>
+        <a class="source-link secondary-link" href="https://minerva-archive.org/assets/dats/Redump/Sony%20-%20PlayStation%203%20-%20Datfile%20(4477)%20(2026-02-27%2012-46-58).dat">DAT REDUMP</a>
+      </div>
+      <p class="small">Minerva distribuye torrents; no son descargas HTTP directas. Para descargar torrents en la consola se necesita un cliente BitTorrent compatible.</p>
+    </div>
+    <div class="source-card">
+      <div class="source-title">Swarm · Torrent client for PS3</div>
+      <div class="source-meta">Homebrew independiente · BitTorrent y magnet links · Descarga al HDD</div>
+      <div class="source-actions">
+        <a class="source-link" href="https://github.com/mohasi/ps3-dev/tree/main/apps/swarm">SWARM EN GITHUB</a>
+        <a class="source-link secondary-link" href="https://github.com/mohasi/ps3-dev/blob/main/apps/swarm/TUTORIAL.md">TUTORIAL</a>
+      </div>
+      <p class="small">Swarm es un cliente separado, no una función del navegador web. La integración automática de enlaces magnet entre el navegador y Swarm no está verificada.</p>
+    </div>
+    <p class="sourceLink"><a href="https://minerva-archive.org/faq/">Cómo funciona Minerva y sus torrents</a></p>
+  </div>
+
+  <div class="panel">
+    <h2>Brewology · PS3 Homebrew Store</h2>
+    <p class="muted">Catálogo alternativo para aplicaciones y herramientas homebrew distribuidas como paquetes PKG. Es distinto de los catálogos de discos de Vimm y Minerva.</p>
+    <div class="source-card">
+      <div class="source-title">PS3 Homebrew Store</div>
+      <div class="source-meta">Apps · Games · Emulators · Dev tools</div>
+      <div class="source-actions">
+        <a class="source-link" href="https://store.brewology.com/ps3/">ABRIR BREWOLOGY PS3</a>
+        <a class="source-link secondary-link" href="https://store.brewology.com/ps3/apps/">VER APPS</a>
+      </div>
+      <p class="small">Cada ficha de Brewology ofrece sus propios detalles e instalación directa de PKG cuando el autor lo publica.</p>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Descargas directas · Homebrew autorizado</h2>
     <p class="muted">Esta sección acepta archivos PKG públicos que sus autores permiten distribuir. El enlace lleva directamente al archivo HTTPS, sin acortadores ni páginas intermedias.</p>
     <div id="downloadStatus" class="status">Cargando lista de paquetes...</div>
     <div id="downloadList" class="downloadList">
