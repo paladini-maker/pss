@@ -1,62 +1,65 @@
-# PSS — PS3 browser catalog and Vimm metadata importer
+# PSS — PS3 browser catalog
 
-PSS provides a small static website designed for the legacy PlayStation 3 web browser, plus a Vimm PS3 Vault metadata importer. The website is served as plain HTML/CSS/ES5 JavaScript and has no framework, account, tracker, or build dependency.
+PSS is a static multi-source catalogue designed for the legacy PlayStation 3 web browser. It uses plain HTML/CSS/ES5 JavaScript with no frameworks or build step.
 
-**Important:** Vimm's PS3 Vault is a disc-title catalog. PSS indexes its public metadata only; it does not resolve, mirror, extract, proxy, or publish commercial game-file download URLs. The direct-download section is for authorized homebrew or other PKG packages that you have the right to distribute.
+## Sources
 
-## Website
+### Vimm's Lair — PS3 Vault
 
-The entry point is \`index.html\` in the repository root.
+PSS indexes public title metadata from Vimm's PS3 listing. It does not resolve, mirror, proxy, or publish game-file URLs. Vimm's PS3 page states that the Vault downloads are temporarily offline (checked 2026-12-24).
 
-Features:
-- Lightweight title search and pagination.
-- Vimm PS3 title metadata loaded from \`data/vimm-ps3-catalog.json\`.
-- Direct HTTPS links to authorized \`.pkg\` files loaded from \`data/authorized-downloads.json\`.
-- Conservative browser code: XMLHttpRequest and ES5 JavaScript; no fetch, modules, frameworks, CSS Grid, or Flexbox.
-- Large controls and high-contrast layout for TV viewing.
-
-### Enable GitHub Pages
-
-No custom GitHub Actions workflow is needed. In the repository:
-
-1. Open **Settings → Pages**.
-2. Under **Build and deployment**, select **Deploy from a branch**.
-3. Select branch **main** and folder **/(root)**.
-4. Click **Save**.
-
-GitHub Pages will publish the root \`index.html\`. The expected project-site URL is:
-
-    https://paladini-maker.github.io/pss/
-
-The site is public. Do not place private files, credentials, or personal data in the published repository. GitHub Pages may take a short time to publish after the setting is saved.
-
-### Populate the Vimm metadata catalog
-
-Python 3.10+ is required only to refresh the catalog from a PC; the PS3 itself needs only the website.
-
-From a clone of this repository:
+The catalogue is divided into 26 alphabetic sections plus a numeric section. Refresh it from a PC with:
 
     python -m pip install -e .
-    python -m pss.vimm_pkgi --output-dir data --max-pages 50
+    python -m pss.vimm_pkgi --output-dir data --max-sections 27
 
 This updates:
-
 - \`data/vimm-ps3-catalog.json\`
 - \`data/vimm-ps3-catalog.csv\`
 
-Commit and push those two updated files to \`main\`; Pages will serve the new catalog on its next publish. If Vimm blocks the request or returns an anti-bot challenge, the importer stops instead of bypassing it. It collects title labels and IDs only.
+The importer collects title IDs, names, region, version, languages and ratings. It intentionally does not extract download URLs.
 
-## Why Vimm cannot be a direct PKGi source
+### MiNERVA Archive — Redump PS3
 
-Vimm's PS3 Vault contains disc-title metadata. Disc images and archives such as ISO, \`.dec.iso\`, \`.7z\`, or JB-folder content are not PlayStation Network installable \`.pkg\` packages. PKGi PS3 expects a package database in this format:
+The website links to MiNERVA's public Redump PlayStation 3 directory and its DAT metadata file. The DAT link currently identifies 4,477 entries and is dated 2026-02-27.
 
-    contentid,type,name,description,rap,url,size,checksum
+MiNERVA uses BitTorrent distribution. These are not ordinary direct HTTP downloads. The PSS page links to MiNERVA's directory and documentation; it does not scrape or republish torrent files, magnet links, disc keys, or commercial game downloads.
 
-Putting an ISO or archive URL into PKGi's \`url\` field does not convert it into a PKG. PKGi would receive the wrong file type and could not install it. See the [PKGi PS3 database specification](https://github.com/bucanero/pkgi-ps3/blob/master/docs/README.md).
+### Swarm — PS3 torrent client
 
-## Publish authorized direct PKG downloads on the website
+The page links to the independent [Swarm PS3 project](https://github.com/mohasi/ps3-dev/tree/main/apps/swarm) and its [tutorial](https://github.com/mohasi/ps3-dev/blob/main/apps/swarm/TUTORIAL.md). Swarm is a separate homebrew application; it is not part of PSS or the PS3 browser. Browser-to-app magnet handoff is not assumed or guaranteed.
 
-Edit \`data/authorized-downloads.json\` and add only packages you have the right to distribute:
+### Brewology — PS3 Homebrew Store
+
+The page links to Brewology's PS3 homebrew store for applications and tools distributed as PKG packages. PSS does not mirror those files.
+
+## Website
+
+Entry point: \`index.html\`.
+
+Features:
+- Lightweight Vimm metadata search and pagination.
+- Region filtering.
+- External source links for Vimm, MiNERVA, Swarm and Brewology.
+- Direct HTTPS PKG links from \`data/authorized-downloads.json\`, limited to packages whose publisher permits distribution.
+- Conservative browser code: XMLHttpRequest and ES5 JavaScript; no fetch, modules, frameworks, CSS Grid or Flexbox.
+
+## Enable GitHub Pages
+
+No custom GitHub Actions workflow is needed.
+
+1. Open **Settings → Pages**.
+2. Choose **Deploy from a branch**.
+3. Choose branch **main**, folder **/(root)**.
+4. Save.
+
+Expected project URL:
+
+    https://paladini-maker.github.io/pss/
+
+## Direct homebrew PKG downloads
+
+Edit \`data/authorized-downloads.json\` only for packages the publisher permits you to redistribute. Example:
 
     {
       "schema": "pss.authorized-downloads.v1",
@@ -71,15 +74,15 @@ Edit \`data/authorized-downloads.json\` and add only packages you have the right
       ]
     }
 
-The website links directly to the HTTPS \`.pkg\` URL; it does not rehost the package. The \`rights_confirmed\` field is the publisher's assertion, not an automated rights check. Use a stable direct file URL that does not require login, cookies, JavaScript challenges, or an intermediate download page. Large files should be hosted by a file host that permits direct public downloads; GitHub Pages is for the website and small metadata files, not large game packages.
+The site links directly to the HTTPS .pkg URL and does not rehost it. The rights flag is a publisher/operator assertion, not an automated rights check. GitHub Pages is for the website and small metadata files, not large packages.
 
-The browser's download/save behavior varies by PS3 firmware and server response headers. The web page cannot guarantee where the PS3 browser stores a downloaded package or whether the system's Package Manager will list it.
+PS3 browser download behavior varies by firmware and server response headers. The page cannot guarantee where the console saves a downloaded file or whether Package Manager will list it.
 
-## Optional: create a PKGi database from a separate authorized manifest
+## PKGi manifest validation
 
-PSS can validate a separate manifest of direct HTTPS \`.pkg\` URLs and route each row to the correct PKGi database. It never derives package links or license data from Vimm.
+PSS can separately validate a manifest of direct HTTPS .pkg URLs and route package records to the appropriate PKGi database file. It never derives packages or license data from Vimm or MiNERVA.
 
-Example \`authorized-pkgs.json\`:
+Example:
 
     [
       {
@@ -96,13 +99,9 @@ Example \`authorized-pkgs.json\`:
 
 Run:
 
-    python -m pss.vimm_pkgi --output-dir out --pkg-manifest authorized-pkgs.json
-
-Or skip Vimm and export only the separate manifest:
-
     python -m pss.vimm_pkgi --skip-vimm --output-dir out --pkg-manifest authorized-pkgs.json
 
-Type 0 and 1 use \`pkgi_games.txt\`; type 2-9 use their corresponding database files. Rejected rows are written to \`pkgi-rejected.json\`. PSS does not infer, generate, or distribute RAP/license data.
+Type 0 and 1 use \`pkgi_games.txt\`; types 2–9 use their corresponding database files. Rejected records go to \`pkgi-rejected.json\`. PSS does not infer, generate or distribute RAP/license data.
 
 ## Tests
 
@@ -111,8 +110,12 @@ Type 0 and 1 use \`pkgi_games.txt\`; type 2-9 use their corresponding database f
 
 ## References
 
-- [Vimm's Lair — PS3 Vault](https://vimm.net/vault/PS3)
+- [Vimm's Lair PS3 Vault](https://vimm.net/vault/PS3)
+- [MiNERVA PS3 Redump directory](https://minerva-archive.org/browse/Redump/Sony%20-%20PlayStation%203/)
+- [MiNERVA FAQ](https://minerva-archive.org/faq/)
+- [Swarm PS3 client](https://github.com/mohasi/ps3-dev/tree/main/apps/swarm)
+- [Swarm tutorial](https://github.com/mohasi/ps3-dev/blob/main/apps/swarm/TUTORIAL.md)
+- [Brewology PS3 Store](https://store.brewology.com/ps3/)
 - [PKGi PS3](https://github.com/bucanero/pkgi-ps3)
-- [GitHub Pages: publishing from a branch](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 
-PSS is independent and is not affiliated with Vimm's Lair, Sony, or PKGi.
+PSS is independent and is not affiliated with Vimm's Lair, MiNERVA, Brewology, Sony, or PKGi.
