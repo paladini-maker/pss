@@ -8,6 +8,7 @@ import io
 import json
 import re
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -17,12 +18,16 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
-DEFAULT_URL = "https://vimm.net/vault/PS3"
-USER_AGENT = "PSS-VimmCatalogImporter/1.1 (+metadata-only; no game-file downloads)"
+DEFAULT_URL = "https://vimm.net/vault/PS3/A"
+USER_AGENT = "PSS-VimmCatalogImporter/1.2 (+metadata-only; no game-file downloads)"
 MAX_HTML_BYTES = 8 * 1024 * 1024
 CONTENT_ID_RE = re.compile(r"^[A-Z0-9]{6}-[A-Z0-9_]{1,64}-[A-Z0-9]{1,32}$", re.I)
 SHA256_RE = re.compile(r"^[a-f0-9]{64}$", re.I)
 VAULT_ITEM_PATH_RE = re.compile(r"^/vault/(\d+)$", re.I)
+VIMM_SECTION_PATH_RE = re.compile(r"^/vault/PS3/([A-Z])$", re.I)
+DOWNLOADS_OFFLINE_RE = re.compile(
+    r"all downloads in the vault are temporarily offline", re.I
+)
 
 # PKGi uses separate database files for these content types. Unknown (0) and
 # game (1) records are kept in pkgi_games.txt.
@@ -46,70 +51,141 @@ class VaultEntry:
     vimm_id: str
     title: str
     page_url: str
+    region: str = ""
+    version: str = ""
+    languages: str = ""
+    rating: str = ""
     platform: str = "PS3"
     source: str = "Vimm's Lair"
-    file_format: str = "unknown; title page not inspected"
+    file_format: str = "7z archive (disc image)"
     pkgi_compatible: bool = False
 
 
 class ListingParser(HTMLParser):
-    """Collect PS3 Vault title-page links only; never resolve file URLs."""
+    """Read visible title anchors from listing table rows; ignore hidden decoys."""
 
     def __init__(self, base_url: str):
         super().__init__(convert_charrefs=True)
         self.base = urllib.parse.urlparse(base_url)
         self.entries: dict[str, VaultEntry] = {}
-        self.next_page: str | None = None
-        self.href: str | None = None
-        self.rel = ""
-        self.text: list[str] = []
+        self.in_row = False
+        self.cell_index = -1
+        self.cell_text: list[str] = []
+        self.row_cells: list[str] = []
+        self.row_regions: list[str] = []
+        self.row_title: str | None = None
+        self.row_title_href: str | None = None
+        self.anchor_text: list[str] | None = None
+
+    @staticmethod
+    def _is_hidden(attrs: dict[str, str | None]) -> bool:
+        style = (attrs.get("style") or "").replace(" ", "").lower()
+        return (
+            "hidden" in attrs
+            or (attrs.get("aria-hidden") or "").lower() == "true"
+            or "display:none" in style
+            or "visibility:hidden" in style
+        )
 
     def handle_starttag(self, tag: str, attrs):
-        if tag.lower() != "a":
-            return
         attr = dict(attrs)
-        self.href = attr.get("href") or ""
-        self.rel = (attr.get("rel") or "").lower()
-        self.text = []
+        tag = tag.lower()
+
+        if tag == "tr":
+            self.in_row = True
+            self.cell_index = -1
+            self.cell_text = []
+            self.row_cells = []
+            self.row_regions = []
+            self.row_title = None
+            self.row_title_href = None
+            self.anchor_text = None
+            return
+
+        if not self.in_row:
+            return
+
+        if tag == "td":
+            self.cell_index += 1
+            self.cell_text = []
+            return
+
+        if tag == "img" and self.cell_index == 1:
+            region = (attr.get("title") or "").strip()
+            if region and region not in self.row_regions:
+                self.row_regions.append(region)
+            return
+
+        if tag == "a" and self.cell_index == 0 and not self._is_hidden(attr):
+            href = (attr.get("href") or "").strip()
+            absolute = urllib.parse.urljoin(
+                urllib.parse.urlunparse(self.base), href
+            )
+            parsed = urllib.parse.urlparse(absolute)
+            if (
+                parsed.scheme == "https"
+                and parsed.hostname == self.base.hostname
+                and VAULT_ITEM_PATH_RE.fullmatch(parsed.path.rstrip("/"))
+            ):
+                self._pending_href = urllib.parse.urlunparse(
+                    (parsed.scheme, parsed.netloc, parsed.path, "", "", "")
+                )
+                self.anchor_text = []
 
     def handle_data(self, data: str):
-        if self.href is not None:
-            self.text.append(data)
+        if self.in_row and self.cell_index >= 0:
+            self.cell_text.append(data)
+        if self.anchor_text is not None:
+            self.anchor_text.append(data)
 
     def handle_endtag(self, tag: str):
-        if tag.lower() != "a" or self.href is None:
+        tag = tag.lower()
+        if not self.in_row:
             return
 
-        label = " ".join(" ".join(self.text).split())
-        absolute = urllib.parse.urljoin(urllib.parse.urlunparse(self.base), self.href)
-        parsed = urllib.parse.urlparse(absolute)
-        path = parsed.path.rstrip("/")
-        same_host = parsed.scheme == "https" and parsed.hostname == self.base.hostname
+        if tag == "a" and self.anchor_text is not None:
+            title = " ".join(" ".join(self.anchor_text).split())
+            if title and self.row_title is None:
+                self.row_title = title
+                self.row_title_href = getattr(self, "_pending_href", None)
+            self.anchor_text = None
+            return
 
-        # Vimm title records use numeric /vault/<id> paths. Requiring that
-        # shape prevents navigation links for PS1/PS2/PSP/etc. being mixed in.
-        match = VAULT_ITEM_PATH_RE.fullmatch(path)
-        if same_host and match and label and len(label) <= 180:
-            clean_url = urllib.parse.urlunparse(
-                (parsed.scheme, parsed.netloc, parsed.path, "", "", "")
-            )
-            vimm_id = match.group(1)
-            self.entries[vimm_id] = VaultEntry(vimm_id, label, clean_url)
+        if tag == "td":
+            self.row_cells.append(" ".join(" ".join(self.cell_text).split()))
+            self.cell_text = []
+            return
 
-        # Pagination stays on the PS3 listing route; never follow a title or
-        # download URL as a next-page link.
-        is_ps3_listing = same_host and path.lower() == "/vault/ps3"
-        is_next = "next" in self.rel or label.lower() in {
-            "next", "older", "next page", "›", ">"
-        }
-        if is_ps3_listing and is_next:
-            self.next_page = urllib.parse.urlunparse(
-                (parsed.scheme, parsed.netloc, parsed.path, "", parsed.query, "")
-            )
+        if tag == "tr":
+            if self.row_title and self.row_title_href:
+                parsed = urllib.parse.urlparse(self.row_title_href)
+                match = VAULT_ITEM_PATH_RE.fullmatch(parsed.path.rstrip("/"))
+                if match:
+                    vimm_id = match.group(1)
+                    self.entries[vimm_id] = VaultEntry(
+                        vimm_id=vimm_id,
+                        title=self.row_title,
+                        page_url=self.row_title_href,
+                        region=", ".join(self.row_regions),
+                        version=self.row_cells[2] if len(self.row_cells) > 2 else "",
+                        languages=self.row_cells[3] if len(self.row_cells) > 3 else "",
+                        rating=self.row_cells[4] if len(self.row_cells) > 4 else "",
+                    )
+            self.in_row = False
+            self.cell_index = -1
+            self.cell_text = []
+            self.row_cells = []
+            self.row_regions = []
+            self.row_title = None
+            self.row_title_href = None
+            self.anchor_text = None
 
-        self.href = None
-        self.rel = ""
-        self.text = []
+
+def default_listing_urls() -> list[str]:
+    """Return the PS3 Vault's actual numbered and A-Z listing routes."""
+    urls = [f"https://vimm.net/vault/PS3/{letter}" for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"]
+    urls.append("https://vimm.net/vault/?p=list&system=PS3&section=number")
+    return urls
 
 
 def validate_listing_url(url: str) -> urllib.parse.ParseResult:
@@ -117,11 +193,24 @@ def validate_listing_url(url: str) -> urllib.parse.ParseResult:
     if (
         parsed.scheme != "https"
         or parsed.hostname != "vimm.net"
-        or parsed.path.rstrip("/").lower() != "/vault/ps3"
         or parsed.username is not None
         or parsed.password is not None
     ):
-        raise ValueError("Only HTTPS Vimm PS3 Vault listing URLs are accepted")
+        raise ValueError("Only HTTPS pages on vimm.net are accepted")
+
+    path = parsed.path.rstrip("/") or "/"
+    is_letter = bool(VIMM_SECTION_PATH_RE.fullmatch(path))
+    query = dict(urllib.parse.parse_qsl(parsed.query, keep_blank_values=True))
+    is_number_section = (
+        path == "/vault/"
+        and query.get("p") == "list"
+        and query.get("system", "").upper() == "PS3"
+        and query.get("section", "").lower() == "number"
+    )
+    if not (is_letter or is_number_section):
+        raise ValueError(
+            "Use a PS3 listing section URL (/vault/PS3/A-Z or the numbered PS3 list)"
+        )
     return parsed
 
 
@@ -137,9 +226,12 @@ def fetch_listing(url: str, timeout: int = 25) -> str:
             # Do not follow a redirect to another host or another vault section.
             validate_listing_url(response.geturl())
             charset = response.headers.get_content_charset() or "utf-8"
-            return response.read(MAX_HTML_BYTES + 1)[:MAX_HTML_BYTES].decode(
-                charset, errors="replace"
-            )
+            raw = response.read(MAX_HTML_BYTES + 1)
+            if len(raw) > MAX_HTML_BYTES:
+                raise RuntimeError(
+                    f"Vimm listing exceeded the {MAX_HTML_BYTES // 1024 // 1024} MiB safety limit"
+                )
+            return raw.decode(charset, errors="replace")
     except urllib.error.HTTPError as exc:
         raise RuntimeError(
             f"Vimm returned HTTP {exc.code}; no challenge bypass is attempted"
@@ -148,47 +240,62 @@ def fetch_listing(url: str, timeout: int = 25) -> str:
         raise RuntimeError(f"Could not reach Vimm: {exc.reason}") from exc
 
 
-def import_catalog(start_url: str = DEFAULT_URL, max_pages: int = 10) -> list[VaultEntry]:
-    validate_listing_url(start_url)
-    if not 1 <= max_pages <= 50:
-        raise ValueError("max_pages must be between 1 and 50")
+def import_catalog(
+    start_url: str | None = None,
+    max_pages: int = 27,
+    delay: float = 0.5,
+    status: dict[str, Any] | None = None,
+) -> list[VaultEntry]:
+    """Import the numeric and A-Z PS3 listings, not the homepage's featured rows."""
+    urls = [validate_listing_url(start_url).geturl()] if start_url else default_listing_urls()
+    if not 1 <= max_pages <= len(default_listing_urls()):
+        raise ValueError(f"max_pages must be between 1 and {len(default_listing_urls())}")
+    if delay < 0 or delay > 10:
+        raise ValueError("delay must be between 0 and 10 seconds")
+    urls = urls[:max_pages] if start_url is None else urls
 
-    current = start_url
-    visited: set[str] = set()
     entries: dict[str, VaultEntry] = {}
-    for _ in range(max_pages):
-        if current in visited:
-            break
-        visited.add(current)
-        html = fetch_listing(current)
+    for index, url in enumerate(urls):
+        if index and delay:
+            time.sleep(delay)
+        html = fetch_listing(url)
         lower = html.lower()
         if "cf-chl-" in lower or ("cloudflare" in lower and "challenge" in lower):
             raise RuntimeError("Vimm returned an anti-bot challenge; no bypass is attempted")
+        if status is not None and DOWNLOADS_OFFLINE_RE.search(html):
+            status["downloads_offline"] = True
 
-        parser = ListingParser(current)
+        parser = ListingParser(url)
         parser.feed(html)
         entries.update(parser.entries)
-        if not parser.next_page:
-            break
-        # Validate every pagination target before requesting it.
-        validate_listing_url(parser.next_page)
-        current = parser.next_page
 
     return sorted(entries.values(), key=lambda item: (item.title.casefold(), item.vimm_id))
 
 
-def write_catalog(entries: list[VaultEntry], out: Path, source_url: str):
+def write_catalog(
+    entries: list[VaultEntry],
+    out: Path,
+    source_url: str,
+    downloads_offline: bool = False,
+):
     out.mkdir(parents=True, exist_ok=True)
     payload = {
-        "schema": "pss.vimm-catalog.v2",
+        "schema": "pss.vimm-catalog.v3",
         "source": "Vimm's Lair PS3 Vault",
         "source_url": source_url,
         "generated_at": datetime.now(timezone.utc).isoformat(),
+        "downloads_offline": downloads_offline,
+        "source_status": (
+            "Vimm reports all Vault downloads temporarily offline."
+            if downloads_offline else "Catalog metadata imported; download availability not asserted."
+        ),
         "purpose": "Metadata-only index; no game-file URLs are collected.",
         "pkgi_compatible": False,
+        "item_count": len(entries),
         "items": [asdict(entry) for entry in entries],
     }
-    (out / "vimm-ps3-catalog.json").write_text(
+    json_path = out / "vimm-ps3-catalog.json"
+    json_path.write_text(
         json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     with (out / "vimm-ps3-catalog.csv").open(
@@ -197,8 +304,8 @@ def write_catalog(entries: list[VaultEntry], out: Path, source_url: str):
         writer = csv.DictWriter(
             stream,
             fieldnames=[
-                "vimm_id", "title", "platform", "page_url", "file_format",
-                "pkgi_compatible", "source",
+                "vimm_id", "title", "region", "version", "languages", "rating",
+                "platform", "page_url", "file_format", "pkgi_compatible", "source",
             ],
         )
         writer.writeheader()
@@ -308,10 +415,17 @@ def export_pkgi(manifest_path: Path, out: Path) -> tuple[int, list[dict[str, str
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Import Vimm PS3 metadata and validate a separate PKGi .pkg manifest"
+        description="Import Vimm PS3 listing metadata and validate a separate PKGi .pkg manifest"
     )
-    parser.add_argument("--url", default=DEFAULT_URL, help="Vimm PS3 Vault listing URL")
-    parser.add_argument("--max-pages", type=int, default=10, help="Maximum listing pages (1-50)")
+    parser.add_argument(
+        "--url", default=None,
+        help="Import one specific Vimm PS3 section instead of all 27 sections",
+    )
+    parser.add_argument(
+        "--max-pages", "--max-sections", dest="max_pages", type=int, default=27,
+        help="Maximum number of sections to scan (1-27; default: 27)",
+    )
+    parser.add_argument("--delay", type=float, default=0.5, help="Delay between listing requests in seconds")
     parser.add_argument("--output-dir", type=Path, default=Path("out"))
     parser.add_argument("--pkg-manifest", type=Path, help="Separate authorized direct-PKG manifest")
     parser.add_argument(
@@ -325,11 +439,19 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         if not args.skip_vimm:
-            entries = import_catalog(args.url, args.max_pages)
-            write_catalog(entries, args.output_dir, args.url)
-            print(f"Vimm metadata entries: {len(entries)}")
-            print(f"Vimm catalog written to: {args.output_dir.resolve()}")
-            print("PKGi rows sourced from Vimm: 0 (disc-image/archive records are not installable PKGs).")
+            status: dict[str, Any] = {"downloads_offline": False}
+            entries = import_catalog(args.url, args.max_pages, args.delay, status)
+            write_catalog(
+                entries,
+                args.output_dir,
+                args.url or "https://vimm.net/vault/PS3",
+                bool(status.get("downloads_offline")),
+            )
+            print(f"Vimm PS3 metadata entries: {len(entries)}")
+            print(f"Catalog written to: {args.output_dir.resolve()}")
+            if status.get("downloads_offline"):
+                print("Vimm currently reports Vault downloads temporarily offline.")
+            print("No Vimm download URLs were collected or exported.")
 
         if args.pkg_manifest:
             accepted, rejected = export_pkgi(args.pkg_manifest, args.output_dir)
