@@ -1,52 +1,85 @@
-# PSS — Vimm PS3 catalog metadata importer / PKGi validator
+# PSS — PS3 browser catalog and Vimm metadata importer
 
-PSS imports **catalog metadata only** from the public Vimm PS3 Vault listing and writes JSON/CSV indexes. It does not resolve, extract, proxy, or publish game-file download URLs.
+PSS provides a small static website designed for the legacy PlayStation 3 web browser, plus a Vimm PS3 Vault metadata importer. The website is served as plain HTML/CSS/ES5 JavaScript and has no framework, account, tracker, or build dependency.
+
+**Important:** Vimm's PS3 Vault is a disc-title catalog. PSS indexes its public metadata only; it does not resolve, mirror, extract, proxy, or publish commercial game-file download URLs. The direct-download section is for authorized homebrew or other PKG packages that you have the right to distribute.
+
+## Website
+
+The entry point is \`index.html\` in the repository root.
+
+Features:
+- Lightweight title search and pagination.
+- Vimm PS3 title metadata loaded from \`data/vimm-ps3-catalog.json\`.
+- Direct HTTPS links to authorized \`.pkg\` files loaded from \`data/authorized-downloads.json\`.
+- Conservative browser code: XMLHttpRequest and ES5 JavaScript; no fetch, modules, frameworks, CSS Grid, or Flexbox.
+- Large controls and high-contrast layout for TV viewing.
+
+### Enable GitHub Pages
+
+No custom GitHub Actions workflow is needed. In the repository:
+
+1. Open **Settings → Pages**.
+2. Under **Build and deployment**, select **Deploy from a branch**.
+3. Select branch **main** and folder **/(root)**.
+4. Click **Save**.
+
+GitHub Pages will publish the root \`index.html\`. The expected project-site URL is:
+
+    https://paladini-maker.github.io/pss/
+
+The site is public. Do not place private files, credentials, or personal data in the published repository. GitHub Pages may take a short time to publish after the setting is saved.
+
+### Populate the Vimm metadata catalog
+
+Python 3.10+ is required only to refresh the catalog from a PC; the PS3 itself needs only the website.
+
+From a clone of this repository:
+
+    python -m pip install -e .
+    python -m pss.vimm_pkgi --output-dir data --max-pages 50
+
+This updates:
+
+- \`data/vimm-ps3-catalog.json\`
+- \`data/vimm-ps3-catalog.csv\`
+
+Commit and push those two updated files to \`main\`; Pages will serve the new catalog on its next publish. If Vimm blocks the request or returns an anti-bot challenge, the importer stops instead of bypassing it. It collects title labels and IDs only.
 
 ## Why Vimm cannot be a direct PKGi source
 
-Vimm's PS3 Vault is a disc-title catalog. Its PS3 entries are disc-image or archive-based content, not PlayStation Network installable .pkg packages. PKGi PS3 installs .pkg files and expects records in this format:
+Vimm's PS3 Vault contains disc-title metadata. Disc images and archives such as ISO, \`.dec.iso\`, \`.7z\`, or JB-folder content are not PlayStation Network installable \`.pkg\` packages. PKGi PS3 expects a package database in this format:
 
     contentid,type,name,description,rap,url,size,checksum
 
-Putting an ISO, .dec.iso, .7z, or JB-folder URL into PKGi's url field does not convert it into a PKG. PKGi would receive the wrong file type and could not install it. See the [PKGi PS3 database specification](https://github.com/bucanero/pkgi-ps3/blob/master/docs/README.md).
+Putting an ISO or archive URL into PKGi's \`url\` field does not convert it into a PKG. PKGi would receive the wrong file type and could not install it. See the [PKGi PS3 database specification](https://github.com/bucanero/pkgi-ps3/blob/master/docs/README.md).
 
-## What this tool does
+## Publish authorized direct PKG downloads on the website
 
-- Reads the Vimm PS3 Vault listing with bounded pagination and response sizes.
-- Collects numeric PS3 Vault title IDs, title labels, and title-page URLs only.
-- Filters out links to other platform vaults, external hosts, and download endpoints.
-- Writes vimm-ps3-catalog.json and vimm-ps3-catalog.csv as a metadata-only companion catalog.
-- Marks all Vimm entries as pkgi_compatible: false; it does not create PKGi download records from Vimm.
-- Can export a separate manifest of direct HTTPS .pkg URLs when the operator explicitly asserts that they have the rights to use/distribute those packages.
-- Routes valid package records to the correct PKGi database by type (pkgi_games.txt, pkgi_dlcs.txt, pkgi_apps.txt, etc.).
-- Writes rejected manifest rows to pkgi-rejected.json with a reason.
-- Does not infer, generate, or distribute RAP/license data.
-- Does not bypass Cloudflare or other access controls. If Vimm returns a challenge, it stops.
+Edit \`data/authorized-downloads.json\` and add only packages you have the right to distribute:
 
-## Requirements
+    {
+      "schema": "pss.authorized-downloads.v1",
+      "items": [
+        {
+          "rights_confirmed": true,
+          "name": "Example homebrew app",
+          "description": "Optional description",
+          "pkg_url": "https://downloads.example.org/example.pkg",
+          "size": 12345678
+        }
+      ]
+    }
 
-Python 3.10+. Standard library only.
+The website links directly to the HTTPS \`.pkg\` URL; it does not rehost the package. The \`rights_confirmed\` field is the publisher's assertion, not an automated rights check. Use a stable direct file URL that does not require login, cookies, JavaScript challenges, or an intermediate download page. Large files should be hosted by a file host that permits direct public downloads; GitHub Pages is for the website and small metadata files, not large game packages.
 
-## Install and import the Vimm PS3 catalog
+The browser's download/save behavior varies by PS3 firmware and server response headers. The web page cannot guarantee where the PS3 browser stores a downloaded package or whether the system's Package Manager will list it.
 
-From the repository root, install the local package once:
+## Optional: create a PKGi database from a separate authorized manifest
 
-    python -m pip install -e .
+PSS can validate a separate manifest of direct HTTPS \`.pkg\` URLs and route each row to the correct PKGi database. It never derives package links or license data from Vimm.
 
-Then run the importer:
-
-    python -m pss.vimm_pkgi --output-dir out --max-pages 10
-
-This creates:
-
-- out/vimm-ps3-catalog.json
-- out/vimm-ps3-catalog.csv
-
-The result is a searchable metadata catalog, not a Vimm download source for PKGi.
-
-## Export a separate authorized PKGi manifest
-
-Create authorized-pkgs.json with direct .pkg package URLs that you have the right to use/distribute:
+Example \`authorized-pkgs.json\`:
 
     [
       {
@@ -61,15 +94,15 @@ Create authorized-pkgs.json with direct .pkg package URLs that you have the righ
       }
     ]
 
-Run both the Vimm importer and PKGi exporter:
+Run:
 
     python -m pss.vimm_pkgi --output-dir out --pkg-manifest authorized-pkgs.json
 
-Or export the separate PKG manifest without contacting Vimm:
+Or skip Vimm and export only the separate manifest:
 
     python -m pss.vimm_pkgi --skip-vimm --output-dir out --pkg-manifest authorized-pkgs.json
 
-PKGi records are written to the database matching the validated type. Type 0 and 1 use pkgi_games.txt; type 2-9 use their corresponding database files. The rights_confirmed flag is an operator assertion, not an automated rights check. The example fields are placeholders, not real package links or licenses.
+Type 0 and 1 use \`pkgi_games.txt\`; type 2-9 use their corresponding database files. Rejected rows are written to \`pkgi-rejected.json\`. PSS does not infer, generate, or distribute RAP/license data.
 
 ## Tests
 
@@ -80,5 +113,6 @@ PKGi records are written to the database matching the validated type. Type 0 and
 
 - [Vimm's Lair — PS3 Vault](https://vimm.net/vault/PS3)
 - [PKGi PS3](https://github.com/bucanero/pkgi-ps3)
+- [GitHub Pages: publishing from a branch](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 
 PSS is independent and is not affiliated with Vimm's Lair, Sony, or PKGi.
