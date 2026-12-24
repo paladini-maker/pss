@@ -221,7 +221,7 @@
 
   function start() {
     bind();
-    requestJson("data/vimm-ps3-catalog.json", function (error, data) {
+    requestJson("data/vimm-ps3-catalog-v3.json", function (error, data) {
       if (error) {
         setText("catalogStatus", error + " Publicá el JSON de /data para mostrar el catálogo.");
         setText("sourceNotice", "No se pudo leer el estado del catálogo.");
