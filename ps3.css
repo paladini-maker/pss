@@ -1,0 +1,120 @@
+/* Conservative CSS for the legacy PS3 web browser: no grid, flex, variables or web fonts. */
+html, body {
+  margin: 0;
+  padding: 0;
+  background: #101722;
+  color: #e8edf4;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 18px;
+}
+body { line-height: 1.45; }
+#page { width: 94%; max-width: 1120px; margin: 0 auto; padding-bottom: 28px; }
+.top {
+  background: #17263a;
+  border-bottom: 4px solid #27a6cf;
+  padding: 20px 22px;
+  margin-bottom: 16px;
+}
+.brand { font-size: 34px; font-weight: bold; letter-spacing: 2px; color: #ffffff; }
+.brand span { color: #55c9ee; }
+.tagline { margin-top: 3px; color: #b9c8d8; font-size: 13px; letter-spacing: 2px; }
+.notice {
+  background: #263547;
+  border-left: 5px solid #e1ad46;
+  padding: 12px 15px;
+  margin: 14px 0;
+  color: #f3e7c9;
+  font-size: 16px;
+}
+.panel {
+  background: #192434;
+  border: 1px solid #34465d;
+  margin: 14px 0;
+  padding: 18px;
+}
+h1 { font-size: 27px; margin: 0 0 6px; color: #ffffff; }
+h2 { font-size: 24px; margin: 0 0 8px; color: #ffffff; }
+p { margin: 8px 0 14px; }
+.muted { color: #c0ccda; }
+.small { font-size: 14px; color: #aebdce; margin-top: 14px; }
+label { display: block; font-weight: bold; margin: 12px 0 5px; }
+input[type="text"] {
+  width: 94%;
+  max-width: 650px;
+  padding: 12px;
+  border: 2px solid #657b94;
+  background: #ffffff;
+  color: #111111;
+  font-size: 20px;
+  margin: 0 0 9px;
+}
+.button {
+  display: inline-block;
+  padding: 12px 17px;
+  margin: 4px 5px 4px 0;
+  border: 1px solid #49bfe4;
+  background: #087ba9;
+  color: #ffffff;
+  font-size: 17px;
+  font-weight: bold;
+  cursor: pointer;
+}
+.button.secondary { background: #34465d; border-color: #8094aa; }
+.button:focus, input:focus, a:focus { outline: 3px solid #f3c65b; }
+.status {
+  background: #101a27;
+  border: 1px solid #34465d;
+  padding: 10px 12px;
+  margin: 12px 0;
+  color: #d6e0eb;
+  font-size: 16px;
+}
+.tableWrap { width: 100%; overflow: auto; }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+th {
+  background: #27394f;
+  color: #ffffff;
+  text-align: left;
+  padding: 11px 10px;
+  font-size: 14px;
+}
+td {
+  border-top: 1px solid #34465d;
+  padding: 11px 10px;
+  vertical-align: top;
+  color: #e5ebf2;
+  overflow-wrap: break-word;
+}
+th:first-child, td:first-child { width: 62%; }
+th:nth-child(2), td:nth-child(2) { width: 17%; }
+th:nth-child(3), td:nth-child(3) { width: 21%; }
+tr:nth-child(even) td { background: #1e2c3e; }
+.pager { text-align: center; margin-top: 14px; }
+#pageStatus { display: inline-block; padding: 8px; color: #d9e5f1; }
+.downloadItem {
+  border: 1px solid #3a506a;
+  background: #1e2c3e;
+  padding: 13px;
+  margin: 10px 0;
+}
+.downloadTitle { font-weight: bold; color: #ffffff; font-size: 19px; }
+.downloadMeta { color: #c0ccda; font-size: 15px; margin: 5px 0 9px; }
+.downloadLink {
+  display: inline-block;
+  padding: 11px 16px;
+  background: #187b45;
+  border: 1px solid #61c58d;
+  color: #ffffff;
+  font-weight: bold;
+  text-decoration: none;
+}
+a { color: #70d5f4; }
+.footer { text-align: center; color: #aebdce; font-size: 14px; padding: 16px 5px; }
+.footer a { display: inline-block; padding: 6px; }
+@media screen and (max-width: 640px) {
+  #page { width: 96%; }
+  .panel { padding: 12px; }
+  th, td { padding: 8px 6px; font-size: 15px; }
+  .brand { font-size: 29px; }
+  .button { font-size: 15px; }
+}
