@@ -1,0 +1,5 @@
+{
+  "schema": "pss.authorized-downloads.v1",
+  "purpose": "Direct HTTPS PKG downloads that the publisher has the right to distribute.",
+  "items": []
+}
