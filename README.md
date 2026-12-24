@@ -1,24 +1,25 @@
 # PSS — Vimm PS3 catalog metadata importer / PKGi validator
 
-PSS imports **catalog metadata only** from the Vimm PS3 Vault listing and writes JSON/CSV indexes. It does not extract, resolve, proxy, or publish game-file download URLs.
+PSS imports **catalog metadata only** from the public Vimm PS3 Vault listing and writes JSON/CSV indexes. It does not resolve, extract, proxy, or publish game-file download URLs.
 
-## Why Vimm cannot be a normal PKGi source
+## Why Vimm cannot be a direct PKGi source
 
-Vimm's PS3 Vault is a disc-title catalog. PS3 items are disc-image / JB-folder style content (sometimes inside an archive), not PlayStation Network installable `.pkg` files. PKGi PS3 expects package records in this format:
+Vimm's PS3 Vault is a disc-title catalog. Its PS3 entries are disc-image or archive-based content, not PlayStation Network installable .pkg packages. PKGi PS3 installs .pkg files and expects records in this format:
 
-```text
-contentid,type,name,description,rap,url,size,checksum
-```
+    contentid,type,name,description,rap,url,size,checksum
 
-Putting an ISO, `.dec.iso`, `.7z`, or JB-folder URL into PKGi's `url` field does not convert it into a PKG. PKGi would download a non-PKG file and the PS3 package installer could not install it.
+Putting an ISO, .dec.iso, .7z, or JB-folder URL into PKGi's url field does not convert it into a PKG. PKGi would receive the wrong file type and could not install it. See the [PKGi PS3 database specification](https://github.com/bucanero/pkgi-ps3/blob/master/docs/README.md).
 
 ## What this tool does
 
-- Reads Vimm's public PS3 Vault listing page(s), with bounded pagination and request sizes.
-- Collects title-page labels and URLs only; it never visits title pages or download endpoints.
-- Writes `vimm-ps3-catalog.json` and `vimm-ps3-catalog.csv` as a metadata-only companion catalog.
-- Creates a PKGi `pkgi_games.txt` only from a separate manifest containing direct HTTPS `.pkg` URLs, valid Content IDs, file sizes, optional SHA-256, and an explicit `rights_confirmed: true` assertion.
-- Reports rejected manifest rows in `pkgi-rejected.json`.
+- Reads the Vimm PS3 Vault listing with bounded pagination and response sizes.
+- Collects numeric PS3 Vault title IDs, title labels, and title-page URLs only.
+- Filters out links to other platform vaults, external hosts, and download endpoints.
+- Writes vimm-ps3-catalog.json and vimm-ps3-catalog.csv as a metadata-only companion catalog.
+- Marks all Vimm entries as pkgi_compatible: false; it does not create PKGi download records from Vimm.
+- Can export a separate manifest of direct HTTPS .pkg URLs when the operator explicitly asserts that they have the rights to use/distribute those packages.
+- Routes valid package records to the correct PKGi database by type (pkgi_games.txt, pkgi_dlcs.txt, pkgi_apps.txt, etc.).
+- Writes rejected manifest rows to pkgi-rejected.json with a reason.
 - Does not infer, generate, or distribute RAP/license data.
 - Does not bypass Cloudflare or other access controls. If Vimm returns a challenge, it stops.
 
@@ -26,46 +27,54 @@ Putting an ISO, `.dec.iso`, `.7z`, or JB-folder URL into PKGi's `url` field does
 
 Python 3.10+. Standard library only.
 
-## Use
+## Install and import the Vimm PS3 catalog
 
-```powershell
-python src/pss/vimm_pkgi.py --output-dir out --max-pages 10
-```
+From the repository root, install the local package once:
 
-The output is a metadata catalog, **not a Vimm download source for PKGi**. A PKGi database is intentionally not generated from Vimm entries.
+    python -m pip install -e .
 
-## Optional: export a separate authorized PKG manifest
+Then run the importer:
 
-Create `authorized-pkgs.json` with direct `.pkg` package URLs that you have the right to use/distribute:
+    python -m pss.vimm_pkgi --output-dir out --max-pages 10
 
-```json
-[
-  {
-    "rights_confirmed": true,
-    "content_id": "UP0000-NPXX99999_00-0000112223333000",
-    "type": 8,
-    "name": "Example homebrew app",
-    "description": "Optional description",
-    "pkg_url": "https://downloads.example.org/example.pkg",
-    "size": 12345678,
-    "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
-  }
-]
-```
+This creates:
 
-Then run:
+- out/vimm-ps3-catalog.json
+- out/vimm-ps3-catalog.csv
 
-```powershell
-python src/pss/vimm_pkgi.py --output-dir out --pkg-manifest authorized-pkgs.json
-```
+The result is a searchable metadata catalog, not a Vimm download source for PKGi.
 
-This creates `out/pkgi_games.txt` in PKGi's eight-column format. The example fields are placeholders, not real package links or licenses. The `rights_confirmed` flag is an operator assertion, not an automated rights check.
+## Export a separate authorized PKGi manifest
+
+Create authorized-pkgs.json with direct .pkg package URLs that you have the right to use/distribute:
+
+    [
+      {
+        "rights_confirmed": true,
+        "content_id": "UP0000-NPXX99999_00-0000112223333000",
+        "type": 8,
+        "name": "Example homebrew app",
+        "description": "Optional description",
+        "pkg_url": "https://downloads.example.org/example.pkg",
+        "size": 12345678,
+        "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+      }
+    ]
+
+Run both the Vimm importer and PKGi exporter:
+
+    python -m pss.vimm_pkgi --output-dir out --pkg-manifest authorized-pkgs.json
+
+Or export the separate PKG manifest without contacting Vimm:
+
+    python -m pss.vimm_pkgi --skip-vimm --output-dir out --pkg-manifest authorized-pkgs.json
+
+PKGi records are written to the database matching the validated type. Type 0 and 1 use pkgi_games.txt; type 2-9 use their corresponding database files. The rights_confirmed flag is an operator assertion, not an automated rights check. The example fields are placeholders, not real package links or licenses.
 
 ## Tests
 
-```powershell
-python -m unittest discover -s tests -v
-```
+    $env:PYTHONPATH = "src"
+    python -m unittest discover -s tests -v
 
 ## References
 
