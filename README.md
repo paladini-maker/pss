@@ -17,7 +17,9 @@ This updates:
 - \`data/vimm-ps3-catalog.json\`
 - \`data/vimm-ps3-catalog.csv\`
 
-The importer collects title IDs, names, region, version, languages and ratings. It intentionally does not extract download URLs.
+The importer collects title IDs, names, region, version, languages and ratings. The current snapshot contains 1,178 unique visible title entries across the 27 listing sections. Vimm separately reports 4,400 of 4,524 known PS3 media (97.3%) in its Vault completion status. These are different measures. The importer intentionally does not extract download URLs.
+
+It writes both the canonical versioned web asset `data/vimm-ps3-catalog-v3.json` and the compatibility path `data/vimm-ps3-catalog.json`. The website reads the versioned path to avoid stale CDN copies of the original empty file.
 
 ### MiNERVA Archive — Redump PS3
 
