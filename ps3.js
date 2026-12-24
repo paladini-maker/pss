@@ -1,15 +1,20 @@
 /* ES5-only client code for the PS3 browser. */
 (function () {
   var catalog = [];
-  var downloads = [];
   var filtered = [];
   var page = 0;
-  var pageSize = 25;
+  var pageSize = 30;
+  var catalogMeta = null;
 
   function byId(id) { return document.getElementById(id); }
   function text(node, value) { node.appendChild(document.createTextNode(value)); }
   function clear(node) { while (node.firstChild) { node.removeChild(node.firstChild); } }
-  function setStatus(id, value) { byId(id).innerHTML = ""; text(byId(id), value); }
+  function setText(id, value) {
+    var node = byId(id);
+    clear(node);
+    text(node, String(value));
+  }
+  function clean(value) { return String(value || "").replace(/^\s+|\s+$/g, ""); }
 
   function requestJson(url, callback) {
     var xhr = new XMLHttpRequest();
@@ -33,18 +38,55 @@
       item.pkgi_compatible === false;
   }
 
+  function populateRegionFilter() {
+    var known = {};
+    var regions = [];
+    var i, value, parts, j, option, select = byId("regionFilter");
+    clear(select);
+    option = document.createElement("option");
+    option.value = "";
+    text(option, "Todas las regiones");
+    select.appendChild(option);
+
+    for (i = 0; i < catalog.length; i += 1) {
+      value = String(catalog[i].region || "");
+      parts = value.split(",");
+      for (j = 0; j < parts.length; j += 1) {
+        value = clean(parts[j]);
+        if (value && !known[value]) { known[value] = true; regions.push(value); }
+      }
+    }
+    regions.sort();
+    for (i = 0; i < regions.length; i += 1) {
+      option = document.createElement("option");
+      option.value = regions[i];
+      text(option, regions[i]);
+      select.appendChild(option);
+    }
+  }
+
+  function rowMatchesRegion(item, selected) {
+    var parts = String(item.region || "").split(",");
+    var i;
+    if (!selected) { return true; }
+    for (i = 0; i < parts.length; i += 1) {
+      if (clean(parts[i]).toLowerCase() === selected.toLowerCase()) { return true; }
+    }
+    return false;
+  }
+
   function renderCatalog() {
     var body = byId("catalogRows");
     var start = page * pageSize;
     var end = Math.min(start + pageSize, filtered.length);
-    var i, item, row, titleCell, idCell, formatCell;
+    var i, item, row, titleCell, regionCell, versionCell, languagesCell, ratingCell;
     clear(body);
 
     if (!filtered.length) {
       row = document.createElement("tr");
       titleCell = document.createElement("td");
-      titleCell.colSpan = 3;
-      text(titleCell, "No hay resultados. Probá otra búsqueda.");
+      titleCell.colSpan = 5;
+      text(titleCell, "No hay resultados. Probá otra búsqueda o región.");
       row.appendChild(titleCell);
       body.appendChild(row);
     } else {
@@ -52,35 +94,49 @@
         item = filtered[i];
         row = document.createElement("tr");
         titleCell = document.createElement("td");
-        idCell = document.createElement("td");
-        formatCell = document.createElement("td");
+        regionCell = document.createElement("td");
+        versionCell = document.createElement("td");
+        languagesCell = document.createElement("td");
+        ratingCell = document.createElement("td");
         text(titleCell, item.title);
-        text(idCell, String(item.vimm_id));
-        text(formatCell, item.file_format || "No inspeccionado");
+        text(regionCell, item.region || "—");
+        text(versionCell, item.version || "—");
+        text(languagesCell, item.languages || "—");
+        text(ratingCell, item.rating || "—");
         row.appendChild(titleCell);
-        row.appendChild(idCell);
-        row.appendChild(formatCell);
+        row.appendChild(regionCell);
+        row.appendChild(versionCell);
+        row.appendChild(languagesCell);
+        row.appendChild(ratingCell);
         body.appendChild(row);
       }
     }
-    byId("pageStatus").innerHTML = "";
-    text(byId("pageStatus"), "Página " + (filtered.length ? page + 1 : 0) +
+    setText("pageStatus", "Página " + (filtered.length ? page + 1 : 0) +
       " / " + Math.max(1, Math.ceil(filtered.length / pageSize)));
     byId("prevPage").disabled = page <= 0;
     byId("nextPage").disabled = end >= filtered.length;
   }
 
   function applySearch() {
-    var query = byId("searchBox").value.toLowerCase().replace(/^\s+|\s+$/g, "");
-    var i, haystack;
+    var query = clean(byId("searchBox").value).toLowerCase();
+    var selectedRegion = byId("regionFilter").value;
+    var i, item, haystack;
     filtered = [];
     for (i = 0; i < catalog.length; i += 1) {
-      haystack = (catalog[i].title + " " + catalog[i].vimm_id).toLowerCase();
-      if (!query || haystack.indexOf(query) !== -1) { filtered.push(catalog[i]); }
+      item = catalog[i];
+      haystack = [
+        item.title, item.vimm_id, item.region, item.version,
+        item.languages, item.rating
+      ].join(" ").toLowerCase();
+      if ((!query || haystack.indexOf(query) !== -1) &&
+          rowMatchesRegion(item, selectedRegion)) {
+        filtered.push(item);
+      }
     }
     page = 0;
     renderCatalog();
-    setStatus("catalogStatus", filtered.length + " resultados · " + catalog.length + " títulos cargados.");
+    setText("catalogStatus", filtered.length + " resultados · " +
+      catalog.length + " títulos indexados.");
   }
 
   function validPackageUrl(value) {
@@ -93,8 +149,7 @@
     var host = byId("downloadList");
     var items = data && data.items instanceof Array ? data.items : [];
     var shown = 0;
-    var i, item, box, title, meta, link, sizeText;
-
+    var i, item, box, title, meta, link, sizeText, empty;
     clear(host);
     for (i = 0; i < items.length; i += 1) {
       item = items[i];
@@ -109,8 +164,10 @@
       text(title, item.name);
       meta = document.createElement("div");
       meta.className = "downloadMeta";
-      sizeText = item.size ? (Math.round(Number(item.size) / 1048576 * 10) / 10) + " MB" : "Tamaño no indicado";
-      text(meta, "PKG · " + sizeText + (item.description ? " · " + item.description : ""));
+      sizeText = item.size ? (Math.round(Number(item.size) / 1048576 * 10) / 10) +
+        " MB" : "Tamaño no indicado";
+      text(meta, "PKG · " + sizeText +
+        (item.description ? " · " + item.description : ""));
       link = document.createElement("a");
       link.className = "downloadLink";
       link.href = item.pkg_url;
@@ -122,23 +179,36 @@
       shown += 1;
     }
     if (!shown) {
-      var empty = document.createElement("p");
-      text(empty, "Todavía no hay paquetes autorizados publicados.");
+      empty = document.createElement("p");
+      text(empty, "Todavía no hay paquetes homebrew autorizados publicados.");
       host.appendChild(empty);
     }
-    setStatus("downloadStatus", shown + " paquetes directos disponibles.");
+    setText("downloadStatus", shown + " paquetes directos disponibles.");
+  }
+
+  function renderSourceNotice(data) {
+    var notice = byId("sourceNotice");
+    var date = data && data.generated_at ? String(data.generated_at).substring(0, 10) : "sin fecha";
+    var coverage = data && data.catalog_coverage ? data.catalog_coverage : "";
+    clear(notice);
+    if (data && data.downloads_offline) {
+      notice.className = "notice offline";
+      text(notice, "Vimm indica que las descargas del Vault están temporalmente fuera de servicio. Catálogo actualizado: " + date + ". " + coverage + ". Esta web muestra metadatos; no enlaza archivos comerciales.");
+    } else {
+      notice.className = "notice ready";
+      text(notice, "Catálogo de Vimm actualizado: " + date + ". La disponibilidad de archivos no está confirmada. Esta web muestra metadatos.");
+    }
   }
 
   function bind() {
-    byId("searchForm").onsubmit = function () {
-      applySearch();
-      return false;
-    };
+    byId("searchForm").onsubmit = function () { applySearch(); return false; };
     byId("clearSearch").onclick = function () {
       byId("searchBox").value = "";
+      byId("regionFilter").value = "";
       applySearch();
       return false;
     };
+    byId("regionFilter").onchange = function () { applySearch(); };
     byId("prevPage").onclick = function () {
       if (page > 0) { page -= 1; renderCatalog(); }
       return false;
@@ -153,16 +223,24 @@
     bind();
     requestJson("data/vimm-ps3-catalog.json", function (error, data) {
       if (error) {
-        setStatus("catalogStatus", error + " Ejecutá el importador desde una PC y publicá el JSON en /data.");
+        setText("catalogStatus", error + " Publicá el JSON de /data para mostrar el catálogo.");
+        setText("sourceNotice", "No se pudo leer el estado del catálogo.");
+        setText("totalTitles", "--");
+        setText("lastUpdated", "--");
         return;
       }
+      catalogMeta = data;
       catalog = data && data.items instanceof Array ? data.items.filter(validVimmEntry) : [];
+      setText("totalTitles", catalog.length);
+      setText("lastUpdated", data.generated_at ? String(data.generated_at).substring(0, 10) : "—");
+      renderSourceNotice(data);
+      populateRegionFilter();
       filtered = catalog.slice(0);
       applySearch();
     });
     requestJson("data/authorized-downloads.json", function (error, data) {
       if (error) {
-        setStatus("downloadStatus", error);
+        setText("downloadStatus", error);
         return;
       }
       renderDownloads(data);
