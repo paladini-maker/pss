@@ -1,0 +1,9 @@
+{
+  "schema": "pss.vimm-catalog.v2",
+  "source": "Vimm's Lair PS3 Vault",
+  "source_url": "https://vimm.net/vault/PS3",
+  "generated_at": null,
+  "purpose": "Metadata-only index. No game-file URLs are collected.",
+  "pkgi_compatible": false,
+  "items": []
+}
