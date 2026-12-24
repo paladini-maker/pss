@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from pss.vimm_pkgi import (
     ListingParser,
+    default_listing_urls,
     export_pkgi,
     import_catalog,
     validate_listing_url,
@@ -13,43 +14,106 @@ from pss.vimm_pkgi import (
 
 
 class ListingParserTests(unittest.TestCase):
-    def test_only_collects_numeric_same_host_vault_title_pages(self):
+    def test_parses_visible_ps3_catalog_row_and_metadata(self):
         html = '''
-        <a href="/vault/PS3">PS3</a>
-        <a href="/vault/12345">Example Game</a>
-        <a href="https://vimm.net/vault/67890">Another Game</a>
-        <a href="/vault/PS2">PS2 Vault</a>
-        <a href="/vault/12345/download">Download</a>
-        <a href="https://vimm.net/files/game.iso">Download</a>
-        <a href="https://evil.example/vault/999">External</a>
+        <table class="hovertable">
+          <tr><th>Title</th><th>Region</th><th>Version</th><th>Languages</th><th>Rating</th></tr>
+          <tr>
+            <td><a href="/vault/999999" style="display:none">9</a>
+                <img src="/images/icons/disc.svg"/>
+                <a href="/vault/12345">Example &amp; Game</a></td>
+            <td><img class="flag" title="USA"/><img class="flag" title="Argentina"/></td>
+            <td>1.02</td><td>en es fr</td><td><a href="/vault/?p=rating&amp;id=12345">8.7</a></td>
+          </tr>
+          <tr>
+            <td><a href="/vault/67890">Another Game</a></td>
+            <td><img title="Europe"/></td><td>1.0</td><td>en</td><td>7.5</td>
+          </tr>
+        </table>
         '''
-        parser = ListingParser("https://vimm.net/vault/PS3")
+        parser = ListingParser("https://vimm.net/vault/PS3/A")
         parser.feed(html)
-        self.assertEqual({x.title for x in parser.entries.values()}, {"Example Game", "Another Game"})
-        self.assertEqual({x.vimm_id for x in parser.entries.values()}, {"12345", "67890"})
-        self.assertTrue(all(x.pkgi_compatible is False for x in parser.entries.values()))
+        self.assertEqual(set(parser.entries), {"12345", "67890"})
+        item = parser.entries["12345"]
+        self.assertEqual(item.title, "Example & Game")
+        self.assertEqual(item.region, "USA, Argentina")
+        self.assertEqual(item.version, "1.02")
+        self.assertEqual(item.languages, "en es fr")
+        self.assertEqual(item.rating, "8.7")
+        self.assertFalse(item.pkgi_compatible)
+        self.assertEqual(item.page_url, "https://vimm.net/vault/12345")
 
-    def test_next_page_link(self):
-        parser = ListingParser("https://vimm.net/vault/PS3")
-        parser.feed('<a rel="next" href="/vault/PS3?page=2">Next</a>')
-        self.assertEqual(parser.next_page, "https://vimm.net/vault/PS3?page=2")
+    def test_ignores_hidden_and_non_title_links(self):
+        html = '''
+        <table><tr>
+          <td>
+            <a href="/vault/111" style="display:none">Hidden decoy</a>
+            <a href="/vault/222" aria-hidden="true">Hidden too</a>
+            <a href="/vault/PS2">PS2</a>
+            <a href="https://evil.example/vault/333">External</a>
+            <a href="/vault/444">Visible Title</a>
+          </td>
+          <td></td><td>1.0</td><td>-</td><td>8.0</td>
+        </tr></table>
+        '''
+        parser = ListingParser("https://vimm.net/vault/PS3/A")
+        parser.feed(html)
+        self.assertEqual(list(parser.entries), ["444"])
 
-    def test_listing_url_rejects_other_platforms_and_hosts(self):
-        for url in (
-            "https://vimm.net/vault/PS2",
-            "http://vimm.net/vault/PS3",
-            "https://evil.example/vault/PS3",
-        ):
+    def test_default_listing_routes_cover_number_and_a_to_z(self):
+        urls = default_listing_urls()
+        self.assertEqual(len(urls), 27)
+        self.assertEqual(urls[0], "https://vimm.net/vault/PS3/A")
+        self.assertEqual(urls[25], "https://vimm.net/vault/PS3/Z")
+        self.assertEqual(urls[26], "https://vimm.net/vault/?p=list&system=PS3&section=number")
+
+    def test_listing_url_accepts_only_ps3_sections(self):
+        valid = (
+            "https://vimm.net/vault/PS3/A",
+            "https://vimm.net/vault/PS3/Z",
+            "https://vimm.net/vault/?p=list&system=PS3&section=number",
+        )
+        invalid = (
+            "https://vimm.net/vault/PS3",
+            "https://vimm.net/vault/PS2/A",
+            "http://vimm.net/vault/PS3/A",
+            "https://evil.example/vault/PS3/A",
+            "https://vimm.net/vault/12345",
+            "https://vimm.net/vault/?p=list&system=PS2&section=number",
+        )
+        for url in valid:
+            with self.subTest(url=url):
+                validate_listing_url(url)
+        for url in invalid:
             with self.subTest(url=url), self.assertRaises(ValueError):
                 validate_listing_url(url)
 
-    def test_import_catalog_deduplicates_across_pages(self):
-        page_one = '<a href="/vault/100">Alpha</a><a rel="next" href="/vault/PS3?page=2">Next</a>'
-        page_two = '<a href="/vault/100">Alpha Updated</a><a href="/vault/200">Beta</a>'
-        with patch("pss.vimm_pkgi.fetch_listing", side_effect=[page_one, page_two]):
-            entries = import_catalog(max_pages=2)
-        self.assertEqual([entry.vimm_id for entry in entries], ["100", "200"])
-        self.assertEqual(entries[0].title, "Alpha Updated")
+    def test_import_catalog_scans_sections_and_deduplicates(self):
+        html = '''
+        <table><tr><td><a href="/vault/100">Alpha</a></td>
+        <td><img title="USA"/></td><td>1.0</td><td>en</td><td>9.0</td></tr></table>
+        '''
+        status = {}
+        with patch("pss.vimm_pkgi.fetch_listing", side_effect=[html, html, html]) as fetch:
+            entries = import_catalog(max_pages=3, delay=0, status=status)
+        self.assertEqual(len(entries), 1)
+        self.assertEqual(fetch.call_count, 3)
+        self.assertEqual(
+            [call.args[0] for call in fetch.call_args_list],
+            default_listing_urls()[:3],
+        )
+        self.assertFalse(status.get("downloads_offline", False))
+
+    def test_detects_vimm_download_outage_status(self):
+        html = '''
+        <p>All downloads in The Vault are temporarily offline.</p>
+        <table><tr><td><a href="/vault/100">Alpha</a></td>
+        <td></td><td>1.0</td><td>en</td><td>9.0</td></tr></table>
+        '''
+        status = {}
+        with patch("pss.vimm_pkgi.fetch_listing", return_value=html):
+            import_catalog(max_pages=1, delay=0, status=status)
+        self.assertTrue(status["downloads_offline"])
 
 
 class PkgiExportTests(unittest.TestCase):
