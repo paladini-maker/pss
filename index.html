@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="PSS PS3: catálogo Vimm PS3 y descargas PKG autorizadas, con interfaz ligera para el navegador de PlayStation 3.">
+<title>PSS PS3 - Catálogo y descargas</title>
+<link rel="stylesheet" type="text/css" href="ps3.css">
+<script type="text/javascript" src="ps3.js"></script>
+</head>
+<body>
+<div id="page">
+  <div class="top">
+    <div class="brand">PSS <span>PS3</span></div>
+    <div class="tagline">CATÁLOGO LIGERO PARA PLAYSTATION 3</div>
+  </div>
+
+  <div class="notice">
+    <strong>Compatibilidad:</strong> interfaz sin frameworks, sin módulos modernos y sin dependencias externas.
+    El catálogo Vimm muestra metadatos; no convierte discos ISO/7Z en paquetes PKG.
+  </div>
+
+  <div class="panel">
+    <h1>Catálogo PS3</h1>
+    <p class="muted">Buscá títulos importados del listado público de Vimm's Lair.</p>
+    <form id="searchForm" action="#" method="get">
+      <label for="searchBox">Buscar juego</label>
+      <input type="text" id="searchBox" name="q" maxlength="100" autocomplete="off">
+      <input type="submit" value="BUSCAR" class="button">
+      <input type="button" value="LIMPIAR" id="clearSearch" class="button secondary">
+    </form>
+    <div id="catalogStatus" class="status">Cargando catálogo...</div>
+    <div class="tableWrap">
+      <table id="catalogTable" cellspacing="0" cellpadding="0">
+        <thead>
+          <tr><th>TÍTULO</th><th>ID VIMM</th><th>FORMATO</th></tr>
+        </thead>
+        <tbody id="catalogRows">
+          <tr><td colspan="3">Esperando datos...</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="pager">
+      <input type="button" id="prevPage" class="button secondary" value="&lt; ANTERIOR">
+      <span id="pageStatus">Página 0 / 0</span>
+      <input type="button" id="nextPage" class="button secondary" value="SIGUIENTE &gt;">
+    </div>
+    <p class="small">Origen de metadatos: Vimm's Lair PS3 Vault. Esta página no aloja ni reproduce archivos de juegos.</p>
+  </div>
+
+  <div class="panel">
+    <h2>Descargas directas autorizadas</h2>
+    <p class="muted">Esta sección admite enlaces HTTPS directos a paquetes PKG homebrew o contenido que tengas derecho a distribuir. No muestra enlaces de discos comerciales de Vimm.</p>
+    <div id="downloadStatus" class="status">Cargando descargas...</div>
+    <div id="downloadList" class="downloadList">
+      <p>No hay paquetes publicados.</p>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div>PSS · Sitio estático · Sin cuentas · Sin rastreadores</div>
+    <div><a href="https://github.com/paladini-maker/pss">Código fuente en GitHub</a></div>
+  </div>
+</div>
+</body>
+</html>
