@@ -27,7 +27,7 @@ MiNERVA uses BitTorrent distribution. These are not ordinary direct HTTP downloa
 
 ### Swarm — PS3 torrent client
 
-The page links to the independent [Swarm PS3 project](https://github.com/mohasi/ps3-dev/tree/main/apps/swarm) and its [tutorial](https://github.com/mohasi/ps3-dev/blob/main/apps/swarm/TUTORIAL.md). Swarm is a separate homebrew application; it is not part of PSS or the PS3 browser. Browser-to-app magnet handoff is not assumed or guaranteed.
+The page links to the independent [Swarm PS3 project](https://github.com/mohasi/ps3-dev/tree/main/apps/swarm), its [tutorial](https://github.com/mohasi/ps3-dev/blob/main/apps/swarm/TUTORIAL.md), and the published [Swarm PKG build 191](https://github.com/mohasi/ps3-dev/releases/download/191-3541f8d/swarm.pkg) (release dated 2026-09-11). Swarm is a separate homebrew application; it is not part of PSS or the PS3 browser. Browser-to-app magnet handoff is not assumed or guaranteed. Check the project's release notes and tutorial before installing; this link is a third-party homebrew package, not a PSS build.
 
 ### Brewology — PS3 Homebrew Store
 
@@ -114,6 +114,7 @@ Type 0 and 1 use \`pkgi_games.txt\`; types 2–9 use their corresponding databas
 - [MiNERVA PS3 Redump directory](https://minerva-archive.org/browse/Redump/Sony%20-%20PlayStation%203/)
 - [MiNERVA FAQ](https://minerva-archive.org/faq/)
 - [Swarm PS3 client](https://github.com/mohasi/ps3-dev/tree/main/apps/swarm)
+- [Swarm PKG build 191](https://github.com/mohasi/ps3-dev/releases/download/191-3541f8d/swarm.pkg)
 - [Swarm tutorial](https://github.com/mohasi/ps3-dev/blob/main/apps/swarm/TUTORIAL.md)
 - [Brewology PS3 Store](https://store.brewology.com/ps3/)
 - [PKGi PS3](https://github.com/bucanero/pkgi-ps3)
