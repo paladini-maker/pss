@@ -294,9 +294,14 @@ def write_catalog(
         "item_count": len(entries),
         "items": [asdict(entry) for entry in entries],
     }
-    json_path = out / "vimm-ps3-catalog.json"
-    json_path.write_text(
-        json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    json_text = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+    # The versioned filename avoids stale static-host/CDN copies of the first
+    # v2 file while retaining the original path for existing consumers.
+    (out / "vimm-ps3-catalog-v3.json").write_text(
+        json_text, encoding="utf-8"
+    )
+    (out / "vimm-ps3-catalog.json").write_text(
+        json_text, encoding="utf-8"
     )
     with (out / "vimm-ps3-catalog.csv").open(
         "w", newline="", encoding="utf-8-sig"
