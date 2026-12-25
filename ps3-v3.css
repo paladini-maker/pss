@@ -102,11 +102,12 @@ td {
   word-wrap: break-word;
   font-size: 15px;
 }
-th:first-child, td:first-child { width: 39%; }
-th:nth-child(2), td:nth-child(2) { width: 19%; }
-th:nth-child(3), td:nth-child(3) { width: 10%; }
-th:nth-child(4), td:nth-child(4) { width: 23%; }
-th:nth-child(5), td:nth-child(5) { width: 9%; text-align: center; }
+th:first-child, td:first-child { width: 34%; }
+th:nth-child(2), td:nth-child(2) { width: 13%; }
+th:nth-child(3), td:nth-child(3) { width: 8%; }
+th:nth-child(4), td:nth-child(4) { width: 17%; }
+th:nth-child(5), td:nth-child(5) { width: 7%; text-align: center; }
+th:nth-child(6), td:nth-child(6) { width: 21%; text-align: center; }
 tr:nth-child(even) td { background: #1d2c3f; }
 .pager { text-align: center; margin-top: 14px; }
 #pageStatus { display: inline-block; padding: 8px; color: #d9e5f1; }
