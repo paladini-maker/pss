@@ -23,7 +23,7 @@ It writes both the canonical versioned web asset `data/vimm-ps3-catalog-v3.json`
 
 ### MiNERVA Archive — Redump PS3
 
-The website links to MiNERVA's public Redump PlayStation 3 directory and its DAT metadata file. The DAT link currently identifies 4,477 entries and is dated 2026-02-27.
+The website links to MiNERVA's public Redump PlayStation 3 directory and its DAT metadata file. The DAT identifies 4,477 entries and is dated 2026-02-27. The parent Redump directory listed the PS3 folder as 38.40 TB when checked on 2026-12-25; that is the directory's aggregate size, not a single downloadable file.
 
 MiNERVA uses BitTorrent distribution. These are not ordinary direct HTTP downloads. The PSS page links to MiNERVA's directory and documentation; it does not scrape or republish torrent files, magnet links, disc keys, or commercial game downloads.
 
