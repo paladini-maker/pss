@@ -92,7 +92,7 @@
     anchor.href = raw;
     if (anchor.protocol !== "https:" || !anchor.hostname ||
         anchor.username || anchor.password) { return ""; }
-    return String(anchor.href).replace(/\\/+$/, "");
+    return String(anchor.href).replace(/\/+$/, "");
   }
 
   function renderCatalog() {
