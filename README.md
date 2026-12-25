@@ -8,11 +8,11 @@ PSS is a static multi-source catalogue designed for the legacy PlayStation 3 web
 
 PSS indexes title metadata from Vimm's PS3 listing. Each row links to that exact title's official Vimm page. The action label changes with the verified Vault-wide status: when downloads are offline it reads **Title page · downloads offline**, rather than implying a working download.
 
-**Status (checked 2026-12-25):** Vimm's homepage says downloads in The Vault remain offline following the 2026-12-21 security incident. The PS3 Vault listing is readable, but the PS3 title pages checked during this update display **Download unavailable**. The main PS3 Vault page shows 4,520 of 4,524 known media (99.91%); the recent-upload view showed 4,479 of 4,524, so the two Vimm views currently disagree. The PSS snapshot contains 1,178 metadata entries; it is not a full archive mirror.
+**Status (checked 2026-12-25):** Vimm's homepage now contains a restoration update: **“The Vault has been scrubbed and all files are back online.”** The older outage notice remains on the same page above that update, so status detection must give priority to the latest update. The main PS3 Vault page shows 4,520 of 4,524 known media (99.91%). The PSS snapshot contains 1,178 metadata entries; it is not a full archive mirror.
 
-**Why PSS cannot provide a one-click Vimm file download right now:** Vimm's Vault downloads are currently shut off, and the item pages checked show no active download form. The site also uses Cloudflare Turnstile to block automated access. There is no current file URL or active first-party form for PSS to submit. PSS therefore does not proxy the Vault, evade Turnstile, forge POST tokens, or claim that a title-page link is a direct file. When Vimm officially restores downloads, its supported browser flow can be re-evaluated against live pages.
+**Download flow:** PSS's optional Worker reads the exact official form published by each Vimm item page (`form#dl-form`) and forwards the hidden fields in the same POST to `dl3.vimm.net`. It does not invent a file URL or store a token in the catalogue. A title may still show **Download unavailable** even though the Vault is globally online; when no active form exists or Vimm requests human verification, the Worker returns the official item-page link instead.
 
-Do not replace this with a guessed `?mediaId=` GET URL or an unverified relay. A dynamic service cannot create a valid download while Vimm itself has downloads disabled, and it must not bypass the site's anti-bot controls.
+The PS3 pages sampled in this check still displayed “Download unavailable”, despite Vimm's global restoration announcement. Availability must be tested per title; global online status is not a guarantee that every item has an active download.
 
 The catalogue is divided into 26 alphabetic sections plus a numeric section. Refresh it from a PC with:
 
@@ -23,9 +23,9 @@ This updates:
 - \`data/vimm-ps3-catalog.json\`
 - \`data/vimm-ps3-catalog.csv\`
 
-The importer collects title IDs, names, region, version, languages and ratings. The current snapshot contains 1,178 unique visible title entries across the 27 listing sections. On 2026-12-25, Vimm's main PS3 page reported 4,520 of 4,524 known media while its recent-upload view reported 4,479; these are inconsistent source-page totals and neither is the count of PSS metadata rows. PSS does not mirror or cache game archives.
+The importer collects title IDs, names, region, version, languages and ratings. The current snapshot contains 1,178 unique visible title entries across the 27 listing sections. Vimm's main PS3 page reported 4,520 of 4,524 known media on 2026-12-25; that is a source-coverage figure, not the number of PSS metadata rows. PSS does not mirror or cache game archives.
 
-It checks Vimm's public homepage for the Vault-wide outage notice before scanning listings, and stops rather than bypassing Cloudflare challenges. It writes `data/vimm-ps3-catalog-v5.json`, retaining v4, v3 and the unversioned compatibility path. The website reads v5 so cached earlier status cannot hide the current outage.
+It checks Vimm's public homepage and resolves old status notices against the latest `Update:` block. A newer restoration message overrides an older offline warning; a newer outage message overrides an older restoration. The importer stops rather than bypassing Cloudflare challenges. It writes `data/vimm-ps3-catalog-v6.json`, retaining earlier versioned paths for compatibility. The website reads v6.
 
 ### MiNERVA Archive — Redump PS3
 
