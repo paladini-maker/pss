@@ -287,6 +287,11 @@ def import_catalog(
     urls = urls[:max_pages] if start_url is None else urls
 
     homepage = fetch_vimm_homepage()
+    homepage_lower = homepage.lower()
+    if "cf-chl-" in homepage_lower or (
+        "cloudflare" in homepage_lower and "challenge" in homepage_lower
+    ):
+        raise RuntimeError("Vimm returned an anti-bot challenge; no bypass is attempted")
     downloads_offline = bool(DOWNLOADS_OFFLINE_RE.search(homepage))
     if status is not None:
         status["downloads_offline"] = downloads_offline
