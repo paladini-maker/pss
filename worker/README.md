@@ -48,7 +48,7 @@ Commit the change to `main`. PSS will link the download action to `/download/{vi
 
 ## Important
 
-Vimm's homepage currently reports The Vault downloads offline after its 2026-12-21 security incident. The gateway is prepared for the official form flow but cannot make a download start while Vimm keeps the Vault offline.
+Vimm's homepage now says: “The Vault has been scrubbed and all files are back online.” The page also retains the older outage paragraph; the Worker explicitly lets that newer restoration update override the historical notice. Individual PS3 title pages can still be unavailable, so the gateway checks each live form before posting.
 
 Vimm pages may also return Cloudflare human verification. The Worker stops when it detects a challenge; complete any required verification on Vimm's own page instead.
 
