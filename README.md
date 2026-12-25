@@ -52,6 +52,29 @@ Features:
 - Direct HTTPS PKG links from \`data/authorized-downloads.json\`, limited to packages whose publisher permits distribution.
 - Conservative browser code: XMLHttpRequest and ES5 JavaScript; no fetch, modules, frameworks, CSS Grid or Flexbox.
 
+## Optional Vimm download gateway
+
+PSS includes a separate Cloudflare Worker in `worker/`. When configured, it reads the current official Vimm title form and submits the same hidden POST fields to `dl3.vimm.net`. It does not guess file URLs or generate tokens. If Vimm shows its Vault-wide outage, a title has no active form, or a human-verification challenge appears, the Worker stops and sends the user to the official item page.
+
+The Worker is not hosted by GitHub Pages. Deploy it from a PC with Node.js:
+
+    cd worker
+    npm install
+    npx wrangler login
+    npm test
+    npm run deploy
+
+After Wrangler prints the `workers.dev` URL, edit `data/download-config.json`:
+
+    {
+      "schema": "pss.download-config.v1",
+      "vimm_download_gateway": "https://pss-vimm-download.<your-workers-subdomain>.workers.dev"
+    }
+
+Commit the real Worker URL to `main`. PSS will use the gateway only when this URL is configured and the catalogue status says downloads are not offline. The initial config deliberately leaves it blank.
+
+The Worker source and its local tests are in [worker/](worker/README.md). The live gateway still depends on Vimm restoring downloads and publishing the official form on each requested title.
+
 ## Enable GitHub Pages
 
 No custom GitHub Actions workflow is needed.
