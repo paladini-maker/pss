@@ -6,10 +6,12 @@ from unittest.mock import patch
 
 from pss.vimm_pkgi import (
     ListingParser,
+    VaultEntry,
     default_listing_urls,
     export_pkgi,
     import_catalog,
     validate_listing_url,
+    write_catalog,
 )
 
 
@@ -94,7 +96,9 @@ class ListingParserTests(unittest.TestCase):
         <td><img title="USA"/></td><td>1.0</td><td>en</td><td>9.0</td></tr></table>
         '''
         status = {}
-        with patch("pss.vimm_pkgi.fetch_listing", side_effect=[html, html, html]) as fetch:
+        with patch("pss.vimm_pkgi.fetch_vimm_homepage", return_value="<html>Vault is online.</html>"), patch(
+            "pss.vimm_pkgi.fetch_listing", side_effect=[html, html, html]
+        ) as fetch:
             entries = import_catalog(max_pages=3, delay=0, status=status)
         self.assertEqual(len(entries), 1)
         self.assertEqual(fetch.call_count, 3)
@@ -111,9 +115,46 @@ class ListingParserTests(unittest.TestCase):
         <td></td><td>1.0</td><td>en</td><td>9.0</td></tr></table>
         '''
         status = {}
-        with patch("pss.vimm_pkgi.fetch_listing", return_value=html):
+        with patch("pss.vimm_pkgi.fetch_vimm_homepage", return_value="<html>Vault is online.</html>"), patch(
+            "pss.vimm_pkgi.fetch_listing", return_value=html
+        ):
             import_catalog(max_pages=1, delay=0, status=status)
         self.assertTrue(status["downloads_offline"])
+
+    def test_detects_offline_notice_on_homepage(self):
+        html = '''
+        <p>Downloads in The Vault will continue to be offline while work is finished.</p>
+        '''
+        listing = '''
+        <table><tr><td><a href="/vault/100">Alpha</a></td>
+        <td></td><td>1.0</td><td>en</td><td>9.0</td></tr></table>
+        '''
+        status = {}
+        with patch("pss.vimm_pkgi.fetch_vimm_homepage", return_value=html), patch(
+            "pss.vimm_pkgi.fetch_listing", return_value=listing
+        ):
+            import_catalog(max_pages=1, delay=0, status=status)
+        self.assertTrue(status["downloads_offline"])
+
+    def test_rejects_cloudflare_challenge_on_homepage_without_bypass(self):
+        challenge = "<html><title>Cloudflare challenge</title><div id='cf-chl-widget'></div></html>"
+        with patch("pss.vimm_pkgi.fetch_vimm_homepage", return_value=challenge):
+            with self.assertRaisesRegex(RuntimeError, "anti-bot challenge"):
+                import_catalog(max_pages=1, delay=0, status={})
+
+    def test_writer_defaults_to_offline_and_writes_versioned_v5(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            entry = VaultEntry(
+                vimm_id="100",
+                title="Alpha",
+                page_url="https://vimm.net/vault/100",
+            )
+            write_catalog([entry], root, "https://vimm.net/vault/PS3")
+            payload = json.loads((root / "vimm-ps3-catalog-v5.json").read_text(encoding="utf-8"))
+            self.assertTrue(payload["downloads_offline"])
+            self.assertIn("metadata-only", payload["purpose"])
+            self.assertTrue((root / "vimm-ps3-catalog-v4.json").exists())
 
 
 class PkgiExportTests(unittest.TestCase):
