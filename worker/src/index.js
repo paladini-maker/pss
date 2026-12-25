@@ -42,9 +42,7 @@ const RESTORED_RE = /the vault has been scrubbed and all files are back online|a
 
 export function isVimmOffline(html) {
   const source = String(html || "");
-  const updates = source.match(/\\bupdate\\s*:/gi);
-  const latestUpdateIndex = updates && updates.length ?
-    source.toLowerCase().lastIndexOf("update:") : -1;
+  const latestUpdateIndex = source.toLowerCase().lastIndexOf("update:");
   const currentBlock = latestUpdateIndex >= 0 ?
     source.slice(latestUpdateIndex) : source;
 
