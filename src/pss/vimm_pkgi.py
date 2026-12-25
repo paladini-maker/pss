@@ -362,6 +362,9 @@ def write_catalog(
     json_text = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
     # Versioned filenames avoid stale static-host/CDN responses. Keep older
     # paths for compatibility with existing consumers.
+    (out / "vimm-ps3-catalog-v6.json").write_text(
+        json_text, encoding="utf-8"
+    )
     (out / "vimm-ps3-catalog-v5.json").write_text(
         json_text, encoding="utf-8"
     )
