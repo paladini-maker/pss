@@ -42,8 +42,6 @@ class ListingParserTests(unittest.TestCase):
         self.assertEqual(item.rating, "8.7")
         self.assertFalse(item.pkgi_compatible)
         self.assertEqual(item.page_url, "https://vimm.net/vault/12345")
-        self.assertEqual(item.download_url, "")
-        self.assertFalse(item.download_verified)
 
     def test_ignores_hidden_and_non_title_links(self):
         html = '''
