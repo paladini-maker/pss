@@ -51,6 +51,8 @@ class VaultEntry:
     vimm_id: str
     title: str
     page_url: str
+    download_url: str = ""
+    download_verified: bool = False
     region: str = ""
     version: str = ""
     languages: str = ""
@@ -310,7 +312,8 @@ def write_catalog(
             stream,
             fieldnames=[
                 "vimm_id", "title", "region", "version", "languages", "rating",
-                "platform", "page_url", "file_format", "pkgi_compatible", "source",
+                "platform", "page_url", "download_url", "download_verified",
+                "file_format", "pkgi_compatible", "source",
             ],
         )
         writer.writeheader()
