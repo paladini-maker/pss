@@ -75,17 +75,34 @@
     return false;
   }
 
+  function verifiedVimmDownloadUrl(item) {
+    var value, anchor, host;
+    if (!item || item.download_verified !== true ||
+        typeof item.download_url !== "string") { return ""; }
+    value = clean(item.download_url);
+    if (!value) { return ""; }
+    anchor = document.createElement("a");
+    anchor.href = value;
+    host = String(anchor.hostname || "").toLowerCase();
+    if (anchor.protocol !== "https:" ||
+        !(host === "vimm.net" || host.slice(-9) === ".vimm.net")) {
+      return "";
+    }
+    return anchor.href;
+  }
+
   function renderCatalog() {
     var body = byId("catalogRows");
     var start = page * pageSize;
     var end = Math.min(start + pageSize, filtered.length);
     var i, item, row, titleCell, regionCell, versionCell, languagesCell, ratingCell;
+    var downloadCell, downloadLink, downloadUrl;
     clear(body);
 
     if (!filtered.length) {
       row = document.createElement("tr");
       titleCell = document.createElement("td");
-      titleCell.colSpan = 5;
+      titleCell.colSpan = 6;
       text(titleCell, "No hay resultados. Probá otra búsqueda o región.");
       row.appendChild(titleCell);
       body.appendChild(row);
@@ -98,16 +115,28 @@
         versionCell = document.createElement("td");
         languagesCell = document.createElement("td");
         ratingCell = document.createElement("td");
+        downloadCell = document.createElement("td");
         text(titleCell, item.title);
         text(regionCell, item.region || "—");
         text(versionCell, item.version || "—");
         text(languagesCell, item.languages || "—");
         text(ratingCell, item.rating || "—");
+        downloadUrl = verifiedVimmDownloadUrl(item);
+        if (downloadUrl) {
+          downloadLink = document.createElement("a");
+          downloadLink.className = "downloadLink";
+          downloadLink.href = downloadUrl;
+          text(downloadLink, "DESCARGAR");
+          downloadCell.appendChild(downloadLink);
+        } else {
+          text(downloadCell, "NO DISPONIBLE");
+        }
         row.appendChild(titleCell);
         row.appendChild(regionCell);
         row.appendChild(versionCell);
         row.appendChild(languagesCell);
         row.appendChild(ratingCell);
+        row.appendChild(downloadCell);
         body.appendChild(row);
       }
     }
