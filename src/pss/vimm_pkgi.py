@@ -26,7 +26,7 @@ SHA256_RE = re.compile(r"^[a-f0-9]{64}$", re.I)
 VAULT_ITEM_PATH_RE = re.compile(r"^/vault/(\d+)$", re.I)
 VIMM_SECTION_PATH_RE = re.compile(r"^/vault/PS3/([A-Z])$", re.I)
 DOWNLOADS_OFFLINE_RE = re.compile(
-    r"downloads?\\s+in\\s+(?:the\\s+)?vault[^.]{0,220}\\boffline\\b",
+    r"downloads?\s+in\s+(?:the\s+)?vault[^.]{0,220}\boffline\b",
     re.I,
 )
 
