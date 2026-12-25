@@ -140,7 +140,8 @@
         if (downloadUrl) {
           downloadLink = document.createElement("a");
           downloadLink.className = catalogMeta && catalogMeta.downloads_offline ?
-            "downloadLink downloadUnavailable" : "downloadLink";
+            "downloadLink downloadUnavailable" :
+            (direct ? "downloadLink downloadDirect" : "downloadLink");
           if (catalogMeta && catalogMeta.downloads_offline) {
             downloadLink.title = "Vimm mantiene las descargas suspendidas; esta ficha no inicia una descarga.";
           } else if (direct) {
