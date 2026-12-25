@@ -2,7 +2,7 @@
   "schema": "pss.vimm-catalog.v3",
   "source": "Vimm's Lair PS3 Vault",
   "source_url": "https://vimm.net/vault/PS3",
-  "generated_at": "2026-12-25",
+  "generated_at": "2026-12-24",
   "downloads_offline": false,
   "source_status": "Vimm's PS3 Vault is reachable again. Recent item pages expose POST download forms, but availability varies by title; the current form token is generated per page render.",
   "redump_dat_date": "2026-12-24",
@@ -15325,5 +15325,6 @@
       "file_format": "7z archive (disc image)",
       "pkgi_compatible": false
     }
-  ]
+  ],
+  "source_checked_at": "2026-12-25"
 }
