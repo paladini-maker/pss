@@ -6,11 +6,13 @@ PSS is a static multi-source catalogue designed for the legacy PlayStation 3 web
 
 ### Vimm's Lair — PS3 Vault
 
-PSS indexes title metadata from Vimm's PS3 listing and includes a dedicated **Direct download** column. The current snapshot has no verified direct download URLs, so every entry correctly displays "NO DISPONIBLE" rather than pretending a title page is a file download.
+PSS indexes title metadata from Vimm's PS3 listing. Each row links to that exact title's official Vimm page and provides an **Open download** button.
 
-**Security status (checked 2026-12-25):** Vimm suffered a security incident on 2026-12-21. A volunteer moderator reported that malicious files had replaced download links and that the site was offline while the damage was assessed, with no ETA for restoration. Do not publish or use Vimm download links until the site confirms recovery and the individual destinations and file types can be independently verified.
+**Recovery status (checked 2026-12-25):** Vimm's Vault is reachable again. Its recent-upload PS3 page reports 4,479 of 4,524 known media (99.01%) and a Redump scan dated 2026-12-24. We confirmed that several recent PS3 item pages now expose a working-looking download form, while other older sample pages still display "Download unavailable". Availability is therefore per title, not a blanket promise for every catalogue entry.
 
-Each metadata record has optional `download_url` and `download_verified` fields. The PS3 browser UI only displays a download link when `download_verified` is explicitly `true` and the URL uses HTTPS on `vimm.net` or one of its subdomains. This hostname check is not a malware scan; an operator must verify the returned file and redirect chain before setting the flag. The current importer does not yet collect direct download URLs from item pages.
+**Why PSS does not store a direct file URL:** Vimm's current download flow is not a permanent GET link. A title page renders a form that sends a POST to `dl3.vimm.net` with a `mediaId` and a `token`. We fetched the same title page more than once and observed a different token on a fresh render. Saving that token in a static JSON file would make the button dependent on an expired or stale value. The PSS button therefore opens the exact Vimm title page, where Vimm creates the current form and handles its own download flow. This is the most reliable behavior available to a GitHub Pages-only site; it is not a one-click direct-file URL.
+
+Do not replace this with a guessed `?mediaId=` GET URL: that is not Vimm's current download method. A true one-click relay would require a dynamic service and fresh first-party form context; GitHub Pages alone cannot provide that.
 
 The catalogue is divided into 26 alphabetic sections plus a numeric section. Refresh it from a PC with:
 
@@ -21,7 +23,7 @@ This updates:
 - \`data/vimm-ps3-catalog.json\`
 - \`data/vimm-ps3-catalog.csv\`
 
-The importer collects title IDs, names, region, version, languages and ratings. The current snapshot contains 1,178 unique visible title entries across the 27 listing sections. Vimm separately reported 4,400 of 4,524 known PS3 media (97.3%) in its Vault completion status. These are different measures. Direct download URL extraction remains disabled until Vimm confirms the security incident is resolved and file destinations can be validated.
+The importer collects title IDs, names, region, version, languages and ratings. The current snapshot contains 1,178 unique visible title entries across the 27 listing sections. Vimm's public PS3 page separately reports 4,479 of 4,524 known media (99.01%) as of 2026-12-25. These are different measures. PSS retains 1,178 unique visible title entries; it does not mirror or cache game archives.
 
 It writes both the canonical versioned web asset `data/vimm-ps3-catalog-v3.json` and the compatibility path `data/vimm-ps3-catalog.json`. The website reads the versioned path to avoid stale CDN copies of the original empty file.
 
