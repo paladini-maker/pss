@@ -15,6 +15,22 @@ test("does not treat a normal homepage as an outage", () => {
   assert.equal(isVimmOffline("<p>Welcome to the PlayStation 3 Vault.</p>"), false);
 });
 
+test("a later restoration update overrides the older offline notice", () => {
+  const homepage = [
+    "<p>Downloads in The Vault will continue to be offline while work is finished.</p>",
+    "<p>Update: The Vault has been scrubbed and all files are back online.</p>"
+  ].join("");
+  assert.equal(isVimmOffline(homepage), false);
+});
+
+test("a newer offline update overrides an older restoration update", () => {
+  const homepage = [
+    "<p>Update: The Vault has been scrubbed and all files are back online.</p>",
+    "<p>Update: Downloads in The Vault are temporarily offline again.</p>"
+  ].join("");
+  assert.equal(isVimmOffline(homepage), true);
+});
+
 test("detects an explicit Cloudflare challenge page", () => {
   assert.equal(isChallenge("<title>Just a moment...</title><div id='cf-chl-widget'></div>"), true);
 });
