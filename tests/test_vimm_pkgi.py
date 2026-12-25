@@ -166,9 +166,10 @@ class ListingParserTests(unittest.TestCase):
                 page_url="https://vimm.net/vault/100",
             )
             write_catalog([entry], root, "https://vimm.net/vault/PS3")
-            payload = json.loads((root / "vimm-ps3-catalog-v5.json").read_text(encoding="utf-8"))
+            payload = json.loads((root / "vimm-ps3-catalog-v6.json").read_text(encoding="utf-8"))
             self.assertTrue(payload["downloads_offline"])
             self.assertIn("metadata-only", payload["purpose"])
+            self.assertTrue((root / "vimm-ps3-catalog-v5.json").exists())
             self.assertTrue((root / "vimm-ps3-catalog-v4.json").exists())
 
 
