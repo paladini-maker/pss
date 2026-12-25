@@ -30,6 +30,26 @@ DOWNLOADS_OFFLINE_RE = re.compile(
     re.I,
 )
 
+DOWNLOADS_RESTORED_RE = re.compile(
+    r"the vault has been scrubbed and all files are back online|"
+    r"all files (?:are )?back online|"
+    r"vault downloads? (?:are |is )?back online",
+    re.I,
+)
+
+
+def downloads_are_offline(html: str) -> bool:
+    """Resolve Vimm status in document order; a newer restore notice wins."""
+    updates = list(re.finditer(r"\bupdate\s*:", html, re.I))
+    current = html[updates[-1].start():] if updates else html
+    if DOWNLOADS_RESTORED_RE.search(current):
+        return False
+    if DOWNLOADS_OFFLINE_RE.search(current):
+        return True
+    if DOWNLOADS_RESTORED_RE.search(html):
+        return False
+    return bool(DOWNLOADS_OFFLINE_RE.search(html))
+
 # PKGi uses separate database files for these content types. Unknown (0) and
 # game (1) records are kept in pkgi_games.txt.
 TYPE_DATABASES = {
@@ -292,7 +312,7 @@ def import_catalog(
         "cloudflare" in homepage_lower and "challenge" in homepage_lower
     ):
         raise RuntimeError("Vimm returned an anti-bot challenge; no bypass is attempted")
-    downloads_offline = bool(DOWNLOADS_OFFLINE_RE.search(homepage))
+    downloads_offline = downloads_are_offline(homepage)
     if status is not None:
         status["downloads_offline"] = downloads_offline
 
@@ -304,7 +324,7 @@ def import_catalog(
         lower = html.lower()
         if "cf-chl-" in lower or ("cloudflare" in lower and "challenge" in lower):
             raise RuntimeError("Vimm returned an anti-bot challenge; no bypass is attempted")
-        if DOWNLOADS_OFFLINE_RE.search(html):
+        if downloads_are_offline(html):
             downloads_offline = True
             if status is not None:
                 status["downloads_offline"] = True
