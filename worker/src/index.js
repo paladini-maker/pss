@@ -38,8 +38,20 @@ function isVimmHost(url) {
     (url.port === "" || url.port === "443");
 }
 
+const RESTORED_RE = /the vault has been scrubbed and all files are back online|all files (?:are )?back online|vault downloads? (?:are |is )?back online/i;
+
 export function isVimmOffline(html) {
-  return OFFLINE_RE.test(String(html || ""));
+  const source = String(html || "");
+  const updates = source.match(/\\bupdate\\s*:/gi);
+  const latestUpdateIndex = updates && updates.length ?
+    source.toLowerCase().lastIndexOf("update:") : -1;
+  const currentBlock = latestUpdateIndex >= 0 ?
+    source.slice(latestUpdateIndex) : source;
+
+  if (RESTORED_RE.test(currentBlock)) return false;
+  if (OFFLINE_RE.test(currentBlock)) return true;
+  if (RESTORED_RE.test(source)) return false;
+  return OFFLINE_RE.test(source);
 }
 
 export function isChallenge(html) {
