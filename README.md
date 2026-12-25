@@ -25,7 +25,7 @@ This updates:
 
 The importer collects title IDs, names, region, version, languages and ratings. The current snapshot contains 1,178 unique visible title entries across the 27 listing sections. Vimm's public PS3 page separately reports 4,479 of 4,524 known media (99.01%) as of 2026-12-25. These are different measures. PSS retains 1,178 unique visible title entries; it does not mirror or cache game archives.
 
-It writes both the canonical versioned web asset `data/vimm-ps3-catalog-v3.json` and the compatibility path `data/vimm-ps3-catalog.json`. The website reads the versioned path to avoid stale CDN copies of the original empty file.
+It writes the current cache-busted web asset `data/vimm-ps3-catalog-v4.json`, retains `data/vimm-ps3-catalog-v3.json` for compatibility, and also updates `data/vimm-ps3-catalog.json`. The website reads the v4 path so old browser/CDN copies of v3 cannot hide the refreshed status.
 
 ### MiNERVA Archive — Redump PS3
 
