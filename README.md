@@ -6,7 +6,11 @@ PSS is a static multi-source catalogue designed for the legacy PlayStation 3 web
 
 ### Vimm's Lair — PS3 Vault
 
-PSS indexes public title metadata from Vimm's PS3 listing. It does not resolve, mirror, proxy, or publish game-file URLs. Vimm's PS3 page states that the Vault downloads are temporarily offline (checked 2026-12-24).
+PSS indexes title metadata from Vimm's PS3 listing and includes a dedicated **Direct download** column. The current snapshot has no verified direct download URLs, so every entry correctly displays "NO DISPONIBLE" rather than pretending a title page is a file download.
+
+**Security status (checked 2026-12-25):** Vimm suffered a security incident on 2026-12-21. A volunteer moderator reported that malicious files had replaced download links and that the site was offline while the damage was assessed, with no ETA for restoration. Do not publish or use Vimm download links until the site confirms recovery and the individual destinations and file types can be independently verified.
+
+Each metadata record has optional `download_url` and `download_verified` fields. The PS3 browser UI only displays a download link when `download_verified` is explicitly `true` and the URL uses HTTPS on `vimm.net` or one of its subdomains. This hostname check is not a malware scan; an operator must verify the returned file and redirect chain before setting the flag. The current importer does not yet collect direct download URLs from item pages.
 
 The catalogue is divided into 26 alphabetic sections plus a numeric section. Refresh it from a PC with:
 
@@ -17,7 +21,7 @@ This updates:
 - \`data/vimm-ps3-catalog.json\`
 - \`data/vimm-ps3-catalog.csv\`
 
-The importer collects title IDs, names, region, version, languages and ratings. The current snapshot contains 1,178 unique visible title entries across the 27 listing sections. Vimm separately reports 4,400 of 4,524 known PS3 media (97.3%) in its Vault completion status. These are different measures. The importer intentionally does not extract download URLs.
+The importer collects title IDs, names, region, version, languages and ratings. The current snapshot contains 1,178 unique visible title entries across the 27 listing sections. Vimm separately reported 4,400 of 4,524 known PS3 media (97.3%) in its Vault completion status. These are different measures. Direct download URL extraction remains disabled until Vimm confirms the security incident is resolved and file destinations can be validated.
 
 It writes both the canonical versioned web asset `data/vimm-ps3-catalog-v3.json` and the compatibility path `data/vimm-ps3-catalog.json`. The website reads the versioned path to avoid stale CDN copies of the original empty file.
 
