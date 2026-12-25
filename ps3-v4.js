@@ -75,20 +75,13 @@
     return false;
   }
 
-  function verifiedVimmDownloadUrl(item) {
-    var value, anchor, host;
-    if (!item || item.download_verified !== true ||
-        typeof item.download_url !== "string") { return ""; }
-    value = clean(item.download_url);
-    if (!value) { return ""; }
-    anchor = document.createElement("a");
-    anchor.href = value;
-    host = String(anchor.hostname || "").toLowerCase();
-    if (anchor.protocol !== "https:" ||
-        !(host === "vimm.net" || host.slice(-9) === ".vimm.net")) {
-      return "";
-    }
-    return anchor.href;
+  function vimmItemPageUrl(item) {
+    var value, match;
+    if (!item || typeof item.page_url !== "string") { return ""; }
+    value = clean(item.page_url);
+    match = value.match(/^https:\/\/vimm\.net\/vault\/([0-9]+)\/?$/i);
+    if (!match || match[1] !== String(item.vimm_id)) { return ""; }
+    return value;
   }
 
   function renderCatalog() {
@@ -96,7 +89,7 @@
     var start = page * pageSize;
     var end = Math.min(start + pageSize, filtered.length);
     var i, item, row, titleCell, regionCell, versionCell, languagesCell, ratingCell;
-    var downloadCell, downloadLink, downloadUrl;
+    var downloadCell, downloadLink, titleLink, downloadUrl;
     clear(body);
 
     if (!filtered.length) {
@@ -116,20 +109,27 @@
         languagesCell = document.createElement("td");
         ratingCell = document.createElement("td");
         downloadCell = document.createElement("td");
-        text(titleCell, item.title);
+        downloadUrl = vimmItemPageUrl(item);
+        if (downloadUrl) {
+          titleLink = document.createElement("a");
+          titleLink.href = downloadUrl;
+          text(titleLink, item.title);
+          titleCell.appendChild(titleLink);
+        } else {
+          text(titleCell, item.title);
+        }
         text(regionCell, item.region || "—");
         text(versionCell, item.version || "—");
         text(languagesCell, item.languages || "—");
         text(ratingCell, item.rating || "—");
-        downloadUrl = verifiedVimmDownloadUrl(item);
         if (downloadUrl) {
           downloadLink = document.createElement("a");
           downloadLink.className = "downloadLink";
           downloadLink.href = downloadUrl;
-          text(downloadLink, "DESCARGAR");
+          text(downloadLink, "ABRIR DESCARGA");
           downloadCell.appendChild(downloadLink);
         } else {
-          text(downloadCell, "NO DISPONIBLE");
+          text(downloadCell, "SIN FICHA");
         }
         row.appendChild(titleCell);
         row.appendChild(regionCell);
@@ -225,7 +225,7 @@
       text(notice, "Vimm indica que las descargas del Vault están temporalmente fuera de servicio. Catálogo actualizado: " + date + ". " + coverage + ". Esta web muestra metadatos; no enlaza archivos comerciales.");
     } else {
       notice.className = "notice ready";
-      text(notice, "Catálogo de Vimm actualizado: " + date + ". La disponibilidad de archivos no está confirmada. Esta web muestra metadatos.");
+      text(notice, "Vimm Vault activo al " + date + ". Cada ficha emite su propio formulario POST de descarga; la disponibilidad depende del título. PSS abre la ficha oficial para usar el token vigente.");
     }
   }
 
