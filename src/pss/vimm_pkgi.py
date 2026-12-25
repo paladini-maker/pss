@@ -26,7 +26,8 @@ SHA256_RE = re.compile(r"^[a-f0-9]{64}$", re.I)
 VAULT_ITEM_PATH_RE = re.compile(r"^/vault/(\d+)$", re.I)
 VIMM_SECTION_PATH_RE = re.compile(r"^/vault/PS3/([A-Z])$", re.I)
 DOWNLOADS_OFFLINE_RE = re.compile(
-    r"all downloads in the vault are temporarily offline", re.I
+    r"downloads?\\s+in\\s+(?:the\\s+)?vault[^.]{0,220}\\boffline\\b",
+    re.I,
 )
 
 # PKGi uses separate database files for these content types. Unknown (0) and
@@ -240,6 +241,37 @@ def fetch_listing(url: str, timeout: int = 25) -> str:
         raise RuntimeError(f"Could not reach Vimm: {exc.reason}") from exc
 
 
+def fetch_vimm_homepage(timeout: int = 25) -> str:
+    """Read Vimm's public status notice; never solve or evade a bot challenge."""
+    req = urllib.request.Request(
+        "https://vimm.net/",
+        headers={"User-Agent": USER_AGENT, "Accept": "text/html"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as response:
+            if response.status != 200:
+                raise RuntimeError(f"Vimm homepage returned HTTP {response.status}")
+            final = urllib.parse.urlparse(response.geturl())
+            if final.scheme != "https" or final.hostname != "vimm.net":
+                raise RuntimeError("Vimm homepage redirected outside the official HTTPS host")
+            charset = response.headers.get_content_charset() or "utf-8"
+            raw = response.read(MAX_HTML_BYTES + 1)
+            if len(raw) > MAX_HTML_BYTES:
+                raise RuntimeError("Vimm homepage exceeded the status-page size limit")
+            html = raw.decode(charset, errors="replace")
+    except urllib.error.HTTPError as exc:
+        raise RuntimeError(
+            f"Vimm homepage returned HTTP {exc.code}; no challenge bypass is attempted"
+        ) from exc
+    except urllib.error.URLError as exc:
+        raise RuntimeError(f"Could not read Vimm homepage status: {exc.reason}") from exc
+
+    lower = html.lower()
+    if "cf-chl-" in lower or ("cloudflare" in lower and "challenge" in lower):
+        raise RuntimeError("Vimm returned an anti-bot challenge; no bypass is attempted")
+    return html
+
+
 def import_catalog(
     start_url: str | None = None,
     max_pages: int = 27,
@@ -254,6 +286,11 @@ def import_catalog(
         raise ValueError("delay must be between 0 and 10 seconds")
     urls = urls[:max_pages] if start_url is None else urls
 
+    homepage = fetch_vimm_homepage()
+    downloads_offline = bool(DOWNLOADS_OFFLINE_RE.search(homepage))
+    if status is not None:
+        status["downloads_offline"] = downloads_offline
+
     entries: dict[str, VaultEntry] = {}
     for index, url in enumerate(urls):
         if index and delay:
@@ -262,8 +299,10 @@ def import_catalog(
         lower = html.lower()
         if "cf-chl-" in lower or ("cloudflare" in lower and "challenge" in lower):
             raise RuntimeError("Vimm returned an anti-bot challenge; no bypass is attempted")
-        if status is not None and DOWNLOADS_OFFLINE_RE.search(html):
-            status["downloads_offline"] = True
+        if DOWNLOADS_OFFLINE_RE.search(html):
+            downloads_offline = True
+            if status is not None:
+                status["downloads_offline"] = True
 
         parser = ListingParser(url)
         parser.feed(html)
@@ -276,7 +315,7 @@ def write_catalog(
     entries: list[VaultEntry],
     out: Path,
     source_url: str,
-    downloads_offline: bool = False,
+    downloads_offline: bool = True,
 ):
     out.mkdir(parents=True, exist_ok=True)
     payload = {
@@ -286,18 +325,21 @@ def write_catalog(
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "downloads_offline": downloads_offline,
         "source_status": (
-            "Vimm reports Vault downloads temporarily offline."
+            "Vimm's homepage reports Vault downloads offline; item pages are not treated as downloadable."
             if downloads_offline else
-            "Vimm listing is reachable. Individual item pages issue POST download forms with per-render tokens; availability varies by title."
+            "Vimm's homepage does not report a Vault-wide download outage; availability must still be verified per official item page."
         ),
-        "purpose": "Metadata index linking to official item pages. Vimm download POST tokens are per-render and are not stored in this static catalogue.",
+        "purpose": "Metadata-only index linking to official item pages. No file URLs, POST tokens, cookies, or anti-bot challenge data are stored.",
         "pkgi_compatible": False,
         "item_count": len(entries),
         "items": [asdict(entry) for entry in entries],
     }
     json_text = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
-    # Versioned filenames avoid stale static-host/CDN responses. Keep the
-    # previous v3 path and the unversioned compatibility path for consumers.
+    # Versioned filenames avoid stale static-host/CDN responses. Keep older
+    # paths for compatibility with existing consumers.
+    (out / "vimm-ps3-catalog-v5.json").write_text(
+        json_text, encoding="utf-8"
+    )
     (out / "vimm-ps3-catalog-v4.json").write_text(
         json_text, encoding="utf-8"
     )
@@ -448,7 +490,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         if not args.skip_vimm:
-            status: dict[str, Any] = {"downloads_offline": False}
+            status: dict[str, Any] = {"downloads_offline": True}
             entries = import_catalog(args.url, args.max_pages, args.delay, status)
             write_catalog(
                 entries,
@@ -459,7 +501,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Vimm PS3 metadata entries: {len(entries)}")
             print(f"Catalog written to: {args.output_dir.resolve()}")
             if status.get("downloads_offline"):
-                print("Vimm currently reports Vault downloads temporarily offline.")
+                print("Vimm reports Vault downloads offline; PSS records metadata only.")
             print("No Vimm download URLs were collected or exported.")
 
         if args.pkg_manifest:
