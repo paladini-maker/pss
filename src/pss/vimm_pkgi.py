@@ -51,8 +51,6 @@ class VaultEntry:
     vimm_id: str
     title: str
     page_url: str
-    download_url: str = ""
-    download_verified: bool = False
     region: str = ""
     version: str = ""
     languages: str = ""
@@ -288,10 +286,11 @@ def write_catalog(
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "downloads_offline": downloads_offline,
         "source_status": (
-            "Vimm reports all Vault downloads temporarily offline."
-            if downloads_offline else "Catalog metadata imported; download availability not asserted."
+            "Vimm reports Vault downloads temporarily offline."
+            if downloads_offline else
+            "Vimm listing is reachable. Individual item pages issue POST download forms with per-render tokens; availability varies by title."
         ),
-        "purpose": "Metadata-only index; no game-file URLs are collected.",
+        "purpose": "Metadata index linking to official item pages. Vimm download POST tokens are per-render and are not stored in this static catalogue.",
         "pkgi_compatible": False,
         "item_count": len(entries),
         "items": [asdict(entry) for entry in entries],
@@ -312,8 +311,7 @@ def write_catalog(
             stream,
             fieldnames=[
                 "vimm_id", "title", "region", "version", "languages", "rating",
-                "platform", "page_url", "download_url", "download_verified",
-                "file_format", "pkgi_compatible", "source",
+                "platform", "page_url", "file_format", "pkgi_compatible", "source",
             ],
         )
         writer.writeheader()
