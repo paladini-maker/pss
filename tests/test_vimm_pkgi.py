@@ -12,6 +12,7 @@ from pss.vimm_pkgi import (
     import_catalog,
     validate_listing_url,
     write_catalog,
+    downloads_are_offline,
 )
 
 
@@ -120,6 +121,20 @@ class ListingParserTests(unittest.TestCase):
         ):
             import_catalog(max_pages=1, delay=0, status=status)
         self.assertTrue(status["downloads_offline"])
+
+    def test_restoration_update_overrides_historical_offline_notice(self):
+        html = '''
+        <p>Downloads in The Vault will continue to be offline while work is finished.</p>
+        <p>Update: The Vault has been scrubbed and all files are back online.</p>
+        '''
+        self.assertFalse(downloads_are_offline(html))
+
+    def test_new_offline_update_overrides_older_restoration_notice(self):
+        html = '''
+        <p>Update: The Vault has been scrubbed and all files are back online.</p>
+        <p>Update: Downloads in The Vault are temporarily offline again.</p>
+        '''
+        self.assertTrue(downloads_are_offline(html))
 
     def test_detects_offline_notice_on_homepage(self):
         html = '''
