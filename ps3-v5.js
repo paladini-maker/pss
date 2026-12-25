@@ -217,7 +217,8 @@
 
   function renderSourceNotice(data) {
     var notice = byId("sourceNotice");
-    var date = data && data.generated_at ? String(data.generated_at).substring(0, 10) : "sin fecha";
+    var date = data && (data.source_checked_at || data.generated_at) ?
+      String(data.source_checked_at || data.generated_at).substring(0, 10) : "sin fecha";
     var coverage = data && data.catalog_coverage ? data.catalog_coverage : "";
     clear(notice);
     if (data && data.downloads_offline) {
